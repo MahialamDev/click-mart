@@ -5,11 +5,17 @@ import axiosInstance from "@/Hooks/axiosInstance";
 import { Product } from "@/types/product";
 import ProductCard from "@/components/products/cards/ProductCard";
 
+export const dynamic = "force-dynamic";
 
 export default async function ProductsPage() {
-  const response = await axiosInstance.get("/products");
+  let products: Product[] = [];
 
-  const products = response?.data?.data || [];
+  try {
+    const response = await axiosInstance.get("/products");
+    products = response?.data?.data || [];
+  } catch (error) {
+    console.error("Failed to fetch products:", error);
+  }
 
   return (
     <div className="bg-base-100 min-h-screen py-10">
