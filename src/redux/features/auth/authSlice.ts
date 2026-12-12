@@ -4,6 +4,7 @@ export type User = {
   id: string;
   name: string | null;
   email: string;
+  phone?: string | null;
   role: string;
   imageUrl: string | null;
   createdAt: string;

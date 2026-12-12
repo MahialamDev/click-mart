@@ -23,11 +23,11 @@ import {
 const ProfilePage = () => {
   const user = useSelector((state: RootState) => state.auth.user);
   const dispatch = useDispatch();
-  
+
   // Edit Modal State
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  
+
   // Edit Form Inputs State
   const [formData, setFormData] = useState({
     name: user?.name || "",
@@ -82,143 +82,152 @@ const ProfilePage = () => {
         year: "numeric",
         month: "short",
         day: "2-digit",
-      timeZone: "UTC",
+        timeZone: "UTC",
       })
     : "N/A";
 
   return (
-    <div className="min-h-screen bg-base-200 py-8 px-4 sm:px-6 lg:px-8 text-base-content font-sans">
-      <div className=" mx-auto space-y-8">
-        
+    <div className="min-h-screen bg-base-200 py-6 font-sans text-base-content sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto space-y-6 sm:space-y-8">
         {/* Main Profile Header Card */}
-        <div className="bg-base-100 border border-base-300 rounded-3xl shadow-xl overflow-hidden relative">
-          
-          {/* Electbox Gradient Cover Banner */}
-          <div className="h-48 sm:h-60 bg-gradient-to-r from-secondary via-neutral to-secondary relative overflow-hidden">
+        <div className="relative overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-xl sm:rounded-3xl">
+          {/* Gradient Cover Banner */}
+          <div className="relative h-32 overflow-hidden bg-gradient-to-r from-secondary via-neutral to-secondary sm:h-60">
             {/* Background Decorative Element */}
-            <div className="absolute inset-0 opacity-15 bg-[radial-gradient(var(--color-primary)_1px,transparent_1px)] [background-size:16px_16px]"></div>
-            
+            <div className="absolute inset-0 bg-[radial-gradient(var(--color-primary)_1px,transparent_1px)] opacity-15 [background-size:16px_16px]"></div>
+
             {/* Edit Button */}
             <button
+              type="button"
               onClick={handleOpenProfile}
-              className="absolute top-5 right-5 bg-base-100/15 hover:bg-base-100/30 backdrop-blur-md text-secondary-content px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all shadow-lg border border-secondary-content/20 hover:scale-105 active:scale-95"
+              className="absolute right-3 top-3 flex items-center gap-2 rounded-xl border border-secondary-content/20 bg-base-100/15 px-3 py-2 text-xs font-semibold text-secondary-content shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-base-100/30 active:scale-95 sm:right-5 sm:top-5 sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm"
             >
-              <Pencil className="w-4 h-4 text-primary" />
+              <Pencil className="h-4 w-4 text-primary" />
               Edit Profile
             </button>
           </div>
 
           {/* Profile Details Bar */}
-          <div className="px-6 sm:px-10 pb-8 pt-0 relative">
-            <div className="flex flex-col sm:flex-row items-center sm:items-end justify-between -mt-20 sm:-mt-24 gap-6 mb-6">
-              
+          <div className="relative px-4 pb-6 pt-0 sm:px-10 sm:pb-8">
+            <div className="-mt-14 mb-4 flex flex-col items-center justify-between gap-4 sm:-mt-24 sm:mb-6 sm:flex-row sm:items-end sm:gap-6">
               {/* Profile Image Avatar */}
-              <div className="relative group">
-                <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-3xl border-4 border-base-100 bg-secondary text-secondary-content shadow-2xl overflow-hidden relative flex items-center justify-center transform group-hover:scale-[1.02] transition-all duration-300">
+              <div className="group relative">
+                <div className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl border-4 border-base-100 bg-secondary text-secondary-content shadow-2xl transition-all duration-300 group-hover:scale-[1.02] sm:h-40 sm:w-40 sm:rounded-3xl">
                   {user?.imageUrl ? (
                     <Image
                       src={user.imageUrl}
                       alt={user?.name || "User Avatar"}
                       fill
+                      sizes="(min-width: 640px) 160px, 112px"
                       className="object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-secondary to-neutral flex items-center justify-center">
-                      <span className="text-5xl font-extrabold text-primary tracking-wider">
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-secondary to-neutral">
+                      <span className="text-4xl font-extrabold tracking-wider text-primary sm:text-5xl">
                         {user?.name?.charAt(0) || "U"}
                       </span>
                     </div>
                   )}
                 </div>
-                
+
                 {/* Camera Overlay Icon */}
                 <button
+                  type="button"
                   onClick={handleOpenProfile}
-                  className="absolute bottom-2 right-2 bg-primary hover:bg-primary/90 text-primary-content p-2.5 rounded-2xl shadow-lg transition-transform hover:scale-110 active:scale-95 border-2 border-base-100"
+                  className="absolute bottom-1.5 right-1.5 rounded-xl border-2 border-base-100 bg-primary p-2 text-primary-content shadow-lg transition-transform hover:scale-110 hover:bg-primary/90 active:scale-95 sm:bottom-2 sm:right-2 sm:rounded-2xl sm:p-2.5"
                   title="Change Avatar"
+                  aria-label="Change avatar"
                 >
-                  <Camera className="w-4 h-4" />
+                  <Camera className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Badges Stack */}
-              <div className="sm:self-end flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-2xl text-xs font-bold bg-primary text-primary-content shadow-md shadow-primary/20">
-                  <ShieldCheck className="w-4 h-4" />
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:self-end">
+                <span className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-content shadow-md shadow-primary/20 sm:rounded-2xl sm:px-4">
+                  <ShieldCheck className="h-4 w-4" />
                   {user?.role || "USER"}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-semibold bg-success/15 text-success border border-success/30">
-                  <UserCheck className="w-3.5 h-3.5" />
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-success/30 bg-success/15 px-3 py-1.5 text-xs font-semibold text-success sm:rounded-2xl">
+                  <UserCheck className="h-3.5 w-3.5" />
                   Verified Account
                 </span>
               </div>
             </div>
 
             {/* Name & Basic Info */}
-            <div className="space-y-2 text-center sm:text-left">
-              <div className="flex items-center justify-center sm:justify-start gap-2">
-                <h1 className="text-3xl sm:text-4xl font-black text-base-content tracking-tight">
+            <div className="space-y-1.5 text-center sm:space-y-2 sm:text-left">
+              <div className="flex items-center justify-center gap-2 sm:justify-start">
+                <h1 className="break-words text-2xl font-black tracking-tight text-base-content sm:text-4xl">
                   {user?.name || "User Name"}
                 </h1>
-                <Sparkles className="w-5 h-5 text-base-content/70 animate-pulse" />
+                <Sparkles className="h-5 w-5 shrink-0 animate-pulse text-base-content/70" />
               </div>
-              <p className="text-base-content/70 text-sm font-medium flex items-center justify-center sm:justify-start gap-2">
-                <Mail className="w-4 h-4 text-base-content/70" />
-                {user?.email || "email@example.com"}
+              <p className="flex items-center justify-center gap-2 text-sm font-medium text-base-content/70 sm:justify-start">
+                <Mail className="h-4 w-4 shrink-0 text-base-content/70" />
+                <span className="min-w-0 break-all">
+                  {user?.email || "email@example.com"}
+                </span>
               </p>
             </div>
           </div>
         </div>
 
         {/* Content Layout Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
           {/* Account Overview Card (Left 2 Columns) */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-base-100 border border-base-300 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
-              
-              <div className="flex items-center justify-between border-b border-base-300 pb-4">
-                <h2 className="text-xl font-extrabold text-base-content flex items-center gap-2">
-                  <span className="w-2.5 h-6 bg-primary rounded-full inline-block"></span>
+          <div className="lg:col-span-2">
+            <div className="space-y-4 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-xl sm:space-y-6 sm:rounded-3xl sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-3 sm:pb-4">
+                <h2 className="flex items-center gap-2 text-lg font-extrabold text-base-content sm:text-xl">
+                  <span className="inline-block h-6 w-2.5 rounded-full bg-primary"></span>
                   Account Information
                 </h2>
-                <span className="text-xs font-semibold px-3 py-1 bg-base-200 text-base-content/70 rounded-xl border border-base-300">
+                <span className="rounded-xl border border-base-300 bg-base-200 px-3 py-1 text-xs font-semibold text-base-content/70">
                   Electbox Member
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
                 {/* Full Name */}
-                <div className="p-5 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/40 transition-colors space-y-1.5 group">
-                  <span className="text-xs font-bold text-base-content/50 uppercase tracking-wider">Full Name</span>
-                  <p className="text-base font-bold text-base-content group-hover:text-base-content transition-colors">
+                <div className="space-y-1.5 rounded-2xl border border-base-300 bg-base-200/60 p-4 transition-colors hover:border-primary/40 sm:p-5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-base-content/50">
+                    Full Name
+                  </span>
+                  <p className="break-words text-base font-bold text-base-content">
                     {user?.name || "N/A"}
                   </p>
                 </div>
 
                 {/* Email Address */}
-                <div className="p-5 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/40 transition-colors space-y-1.5 group">
-                  <span className="text-xs font-bold text-base-content/50 uppercase tracking-wider">Email Address</span>
-                  <p className="text-base font-bold text-base-content truncate group-hover:text-base-content transition-colors">
+                <div className="space-y-1.5 rounded-2xl border border-base-300 bg-base-200/60 p-4 transition-colors hover:border-primary/40 sm:p-5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-base-content/50">
+                    Email Address
+                  </span>
+                  <p className="break-all text-base font-bold text-base-content">
                     {user?.email || "N/A"}
                   </p>
                 </div>
 
                 {/* Account Role */}
-                <div className="p-5 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/40 transition-colors space-y-1.5">
-                  <span className="text-xs font-bold text-base-content/50 uppercase tracking-wider">Account Role</span>
+                <div className="space-y-1.5 rounded-2xl border border-base-300 bg-base-200/60 p-4 transition-colors hover:border-primary/40 sm:p-5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-base-content/50">
+                    Account Role
+                  </span>
                   <div className="pt-0.5">
-                    <span className="inline-block px-3 py-1 bg-secondary text-secondary-content text-xs font-bold rounded-xl shadow-sm">
+                    <span className="inline-block rounded-xl bg-secondary px-3 py-1 text-xs font-bold text-secondary-content shadow-sm">
                       {user?.role || "USER"}
                     </span>
                   </div>
                 </div>
 
                 {/* Joined Date */}
-                <div className="p-5 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/40 transition-colors space-y-1.5">
-                  <span className="text-xs font-bold text-base-content/50 uppercase tracking-wider">Joined Date</span>
-                  <p className="text-base font-bold text-base-content flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-base-content/70" />
+                <div className="space-y-1.5 rounded-2xl border border-base-300 bg-base-200/60 p-4 transition-colors hover:border-primary/40 sm:p-5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-base-content/50">
+                    Joined Date
+                  </span>
+                  <p className="flex items-center gap-2 text-base font-bold text-base-content">
+                    <Calendar className="h-4 w-4 shrink-0 text-base-content/70" />
                     {formattedDate}
                   </p>
                 </div>
@@ -228,48 +237,55 @@ const ProfilePage = () => {
 
           {/* Device Information Card (Right 1 Column) */}
           <div className="lg:col-span-1">
-            <div className="bg-base-100 border border-base-300 rounded-3xl p-1 shadow-xl">
-              <DeviceInfo />
-            </div>
+            <DeviceInfo />
           </div>
         </div>
-
       </div>
 
       {/* Edit Profile Modal */}
       {isEditOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-secondary/80 backdrop-blur-md animate-fadeIn">
-          <div className="bg-base-100 border border-base-300 rounded-3xl w-full max-w-md p-6 sm:p-8 shadow-2xl space-y-6">
-            
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit profile"
+          className="animate-fadeIn fixed inset-0 z-50 flex items-center justify-center bg-secondary/80 p-4 backdrop-blur-md"
+        >
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-5 overflow-y-auto rounded-2xl border border-base-300 bg-base-100 p-5 shadow-2xl sm:space-y-6 sm:rounded-3xl sm:p-8">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-base-300">
-              <h3 className="text-xl font-bold text-base-content flex items-center gap-2">
-                <Pencil className="w-5 h-5 text-base-content/70" />
+            <div className="flex items-center justify-between border-b border-base-300 pb-4">
+              <h3 className="flex items-center gap-2 text-lg font-bold text-base-content sm:text-xl">
+                <Pencil className="h-5 w-5 text-base-content/70" />
                 Edit Profile
               </h3>
               <button
+                type="button"
                 onClick={() => setIsEditOpen(false)}
-                className="p-2 text-base-content/50 hover:text-base-content rounded-2xl hover:bg-base-200 transition-colors"
+                aria-label="Close"
+                className="rounded-xl p-2 text-base-content/50 transition-colors hover:bg-base-200 hover:text-base-content"
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSaveProfile} className="space-y-5">
+            <form onSubmit={handleSaveProfile} className="space-y-4 sm:space-y-5">
               {/* Name Field */}
               <div>
-                <label className="block text-xs font-bold text-base-content/70 uppercase tracking-wider mb-2">
+                <label
+                  htmlFor="profile-name"
+                  className="mb-2 block text-xs font-bold uppercase tracking-wider text-base-content/70"
+                >
                   Full Name
                 </label>
                 <div className="relative">
-                  <UserIcon className="w-5 h-5 text-base-content/40 absolute left-3.5 top-3.5" />
+                  <UserIcon className="absolute left-3.5 top-3.5 h-5 w-5 text-base-content/40" />
                   <input
+                    id="profile-name"
                     type="text"
                     name="name"
                     value={formData.name}
                     onChange={handleInputChange}
-                    className="w-full pl-11 pr-4 py-3 bg-base-200 border border-base-300 rounded-2xl text-sm font-semibold text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                    className="w-full rounded-2xl border border-base-300 bg-base-200 py-3 pl-11 pr-4 text-sm font-semibold text-base-content transition-all placeholder:text-base-content/40 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="Enter your name"
                     required
                   />
@@ -278,42 +294,45 @@ const ProfilePage = () => {
 
               {/* Image URL Field */}
               <div>
-                <label className="block text-xs font-bold text-base-content/70 uppercase tracking-wider mb-2">
+                <label
+                  htmlFor="profile-image"
+                  className="mb-2 block text-xs font-bold uppercase tracking-wider text-base-content/70"
+                >
                   Profile Image URL
                 </label>
                 <div className="relative">
-                  <Camera className="w-5 h-5 text-base-content/40 absolute left-3.5 top-3.5" />
+                  <Camera className="absolute left-3.5 top-3.5 h-5 w-5 text-base-content/40" />
                   <input
+                    id="profile-image"
                     type="text"
                     name="imageUrl"
                     value={formData.imageUrl}
                     onChange={handleInputChange}
-                    className="w-full pl-11 pr-4 py-3 bg-base-200 border border-base-300 rounded-2xl text-sm font-semibold text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                    className="w-full rounded-2xl border border-base-300 bg-base-200 py-3 pl-11 pr-4 text-sm font-semibold text-base-content transition-all placeholder:text-base-content/40 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="https://example.com/image.jpg"
                   />
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-5 border-t border-base-300">
+              <div className="grid grid-cols-2 gap-3 border-t border-base-300 pt-4 sm:flex sm:items-center sm:justify-end sm:pt-5">
                 <button
                   type="button"
                   onClick={() => setIsEditOpen(false)}
                   disabled={isSaving}
-                  className="px-5 py-2.5 text-xs font-bold text-base-content/70 hover:bg-base-200 rounded-2xl transition-colors"
+                  className="rounded-2xl px-5 py-2.5 text-xs font-bold text-base-content/70 transition-colors hover:bg-base-200 disabled:opacity-60"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-6 py-2.5 text-xs font-bold text-primary-content bg-primary hover:bg-primary/90 rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-95 border-none"
+                  className="rounded-2xl border-none bg-primary px-6 py-2.5 text-xs font-bold text-primary-content shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 active:scale-95 disabled:opacity-60"
                 >
                   {isSaving ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>
-
           </div>
         </div>
       )}

@@ -1,275 +1,362 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { usePathname } from "next/navigation";
 import {
-  ShoppingCart,
-  Search,
-  Menu,
-  X,
-  Zap,
-  Home,
-  LogOut,
-  User,
+  LayoutDashboard,
   LayoutGrid,
+  LogIn,
+  LogOut,
+  Menu,
+  ShoppingCart,
+  User,
+  X,
 } from "lucide-react";
 import { User as UserType } from "@/redux/features/auth/authSlice";
+import { isActivePath, navLinks } from "@/lib/config/site";
 import ThemeToggle from "@/components/UI/ThemeToggle";
-
-type SideLink = {
-  href: string;
-  label: string;
-};
+import Logo from "@/components/UI/Logo";
+import SearchForm from "@/components/UI/SearchForm";
+import UserAvatar from "@/components/UI/UserAvatar";
 
 interface MobileNavbarProps {
   user?: UserType | null;
-  handleLogout: () => void;
-  navLinks: SideLink[];
+  loading?: boolean;
+  cartCount?: number;
+  handleLogout: () => void | Promise<void>;
 }
 
-const MobileNavbar = ({ user, handleLogout, navLinks = [] }: MobileNavbarProps) => {
-  const [showNav, setShowNav] = useState(false);
+/** Height of the logo/actions row (h-14). The row slides away on scroll down. */
+const TOP_ROW_HEIGHT = "-top-14";
+const HIDE_AFTER_PX = 80;
+const SCROLL_DELTA_PX = 8;
 
-  // Scroll visibility management state
-  const [showNavbar, setShowNavbar] = useState(true);
+const FOCUSABLE =
+  'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const accountLinks = [
+  { href: "/dashboard/profile", label: "My Profile", Icon: User },
+  { href: "/dashboard", label: "Dashboard", Icon: LayoutDashboard },
+];
+
+const rowClasses = (active: boolean) =>
+  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+    active
+      ? "bg-primary/15 font-semibold text-base-content"
+      : "font-medium text-base-content/80 hover:bg-base-200 hover:text-base-content"
+  }`;
+
+const MobileNavbar = ({
+  user,
+  loading = false,
+  cartCount = 0,
+  handleLogout,
+}: MobileNavbarProps) => {
+  const pathname = usePathname();
+
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+
   const lastScrollY = useRef(0);
+  const ticking = useRef(false);
+  const searchFocused = useRef(false);
 
-  // Scroll Direction Detect Logic
+  const drawerRef = useRef<HTMLElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
+
+  /* Hide the logo row when scrolling down, show it when scrolling up */
   useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
+    lastScrollY.current = window.scrollY;
 
-      // scroll down -> hide navbar
-      // scroll up -> show navbar
-      if (currentScrollY > lastScrollY.current && currentScrollY > 80) {
-        setShowNavbar(false);
-      } else {
-        setShowNavbar(true);
+    const update = () => {
+      ticking.current = false;
+      const y = Math.max(window.scrollY, 0);
+      const delta = y - lastScrollY.current;
+
+      if (y <= HIDE_AFTER_PX) {
+        setIsHeaderVisible(true);
+        lastScrollY.current = y;
+        return;
       }
+      if (Math.abs(delta) < SCROLL_DELTA_PX) return;
 
-      lastScrollY.current = currentScrollY;
+      if (delta > 0 && !searchFocused.current) setIsHeaderVisible(false);
+      else if (delta < 0) setIsHeaderVisible(true);
+
+      lastScrollY.current = y;
     };
 
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const onScroll = () => {
+      if (ticking.current) return;
+      ticking.current = true;
+      window.requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  /* Drawer: scroll lock, Escape to close, focus trap, restore focus */
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+
+    const trigger = triggerRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsDrawerOpen(false);
+        return;
+      }
+      if (e.key !== "Tab" || !drawerRef.current) return;
+
+      const items = drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE);
+      if (items.length === 0) return;
+
+      const first = items[0];
+      const last = items[items.length - 1];
+
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      trigger?.focus();
+    };
+  }, [isDrawerOpen]);
+
+  const cartLabel = cartCount > 0 ? `Cart, ${cartCount} items` : "Cart";
 
   return (
     <>
-      {/* 1. Main Header Container - Auto Hide/Show Effect */}
-      <div
-        className={`block md:hidden fixed top-0 left-0 right-0 z-50 bg-secondary text-secondary-content transition-transform duration-300 ${
-          showNavbar ? "translate-y-0" : "translate-y-[-55px]"
+      {/* ───────────── Sticky header ───────────── */}
+      <header
+        className={`sticky z-50 bg-secondary font-sans text-secondary-content shadow-md transition-[top] duration-300 motion-reduce:transition-none md:hidden ${
+          isHeaderVisible ? "top-0" : TOP_ROW_HEIGHT
         }`}
       >
-        {/* Header (Logo & Top Action Bar) */}
-        <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-secondary-content/20">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2">
-            <span className="p-1.5 bg-primary text-primary-content rounded-lg">
-              <Zap className="h-5 w-5 fill-current" />
-            </span>
-            <span className="text-xl font-black text-secondary-content tracking-wide">
-              CLICK<span className="text-primary">MART</span>
-            </span>
-          </Link>
-
-          {/* Right Actions */}
-          <div className="flex items-center gap-3.5">
-            <ThemeToggle className="btn btn-ghost btn-circle btn-sm text-secondary-content hover:bg-secondary-content/10" />
-
-            {/* Cart Icon */}
-            <Link href="/cart" className="relative text-secondary-content/80">
-              <ShoppingCart className="h-6 w-6" />
-              <span className="absolute -top-1.5 -right-2 bg-primary text-primary-content text-[10px] rounded-full h-4 w-4 flex items-center justify-center font-bold">
-                0
-              </span>
-            </Link>
-            
-
-            {/* User Profile Avatar */}
-            {user ? (
-              <div className="dropdown dropdown-end">
-                <div
-                  tabIndex={0}
-                  role="button"
-                  className="w-8 h-8 rounded-full border border-primary overflow-hidden relative bg-secondary-content/10 flex items-center justify-center"
-                >
-                  {user?.imageUrl ? (
-                    <Image
-                      src={user.imageUrl}
-                      alt={user?.name || "User"}
-                      fill
-                      sizes="32px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <span className="text-secondary-content font-bold text-xs">
-                      {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                    </span>
-                  )}
-                </div>
-
-                {/* Profile Dropdown Items */}
-                <div
-                  tabIndex={0}
-                  className="dropdown-content menu z-[110] mt-3 w-56 p-3 shadow-2xl bg-base-100 text-base-content border border-base-300 rounded-xl space-y-2"
-                >
-                  <div className="px-2 py-1">
-                    <h4 className="font-bold text-sm text-base-content truncate">{user?.name}</h4>
-                    <p className="text-xs text-base-content/60 truncate">{user?.email}</p>
-                  </div>
-                  <div className="divider my-0 h-[1px] bg-base-300"></div>
-                  <ul className="menu p-0 gap-1 text-xs">
-                    <li>
-                      <Link href="/dashboard/profile" className="hover:bg-base-200">
-                        My Profile
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/dashboard" className="hover:bg-base-200">
-                        Dashboard
-                      </Link>
-                    </li>
-                  </ul>
-                  <button
-                    onClick={handleLogout}
-                    className="w-full btn btn-error btn-soft btn-xs rounded-lg py-1.5 text-xs mt-1"
-                  >
-                    Log Out
-                  </button>
-                </div>
-              </div>
-            )
-
-              :
-            <Link href="/login" className="relative text-secondary-content/80">
-              <User className="h-6 w-6" />
-            </Link>
-
-          }
-
-            {/* Hamburger Menu Trigger */}
+        <div className="flex h-14 items-center justify-between gap-2 border-b border-secondary-content/20 px-3">
+          <div className="flex items-center gap-1">
             <button
+              ref={triggerRef}
               type="button"
-              onClick={() => setShowNav(true)}
-              className="text-secondary-content/80 hover:text-primary focus:outline-none p-1"
+              onClick={() => setIsDrawerOpen(true)}
               aria-label="Open menu"
+              aria-expanded={isDrawerOpen}
+              aria-controls="mobile-drawer"
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-secondary-content/80 transition-colors hover:bg-secondary-content/10 hover:text-primary"
             >
-              <Menu className="h-7 w-7" />
+              <Menu className="h-6 w-6" aria-hidden="true" />
             </button>
-          </div>
-        </div>
-
-        {/* Search Field Container */}
-        <div className="px-4 pb-3 pt-2 border-b border-secondary-content/20 shadow-md">
-          <div className="flex w-full bg-secondary-content/10 border border-secondary-content/20 rounded-lg overflow-hidden focus-within:border-primary transition-all">
-            <input
-              type="text"
-              placeholder="Search products..."
-              className="w-full px-3 py-2 bg-transparent text-secondary-content placeholder:text-secondary-content/60 text-xs focus:outline-none"
-            />
-            <button className="bg-primary text-primary-content px-4 py-2 font-bold flex items-center justify-center">
-              <Search className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Content Spacer - Fixed Navbar-এর পেছনে কনটেন্ট যেন ঢেকে না যায় */}
-      <div className="block md:hidden h-[110px]" />
-
-      {/* 3. Backdrop Overlay */}
-      {showNav && (
-        <div
-          onClick={() => setShowNav(false)}
-          className="fixed inset-0 h-screen bg-base-content/60 backdrop-blur-xs z-[100] transition-opacity md:hidden"
-        />
-      )}
-
-      {/* 4. Side Drawer Navigation */}
-      <aside
-        className={`fixed top-0 left-0 h-screen w-[75%] max-w-72 bg-base-100 text-base-content z-[110] shadow-2xl flex flex-col justify-between border-r border-base-300 transform transition-transform duration-300 ease-in-out md:hidden ${
-          showNav ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div>
-          {/* Sidebar Header */}
-          <div className="flex items-center justify-between p-5 border-b border-base-300">
-            <h2 className="text-lg font-bold text-base-content tracking-tight flex items-center gap-2">
-              <LayoutGrid className="h-5 w-5 text-base-content/70" /> Menu
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowNav(false)}
-              className="p-1.5 text-base-content/60 hover:text-base-content rounded-lg hover:bg-base-200 transition-colors"
-              aria-label="Close menu"
-            >
-              <X size={20} />
-            </button>
+            <Logo size="sm" />
           </div>
 
-          {/* Quick Actions */}
-          <div className="p-4 grid grid-cols-2 gap-2 border-b border-base-300">
+          <div className="flex items-center gap-1">
             <Link
-              href="/"
-              onClick={() => setShowNav(false)}
-              className="flex items-center justify-center gap-2 py-2 px-3 bg-base-200 hover:bg-base-300 text-base-content text-xs font-semibold rounded-xl transition-colors"
+              href="/cart"
+              aria-label={cartLabel}
+              className="relative flex h-10 w-10 items-center justify-center rounded-lg text-secondary-content/80 transition-colors hover:bg-secondary-content/10 hover:text-primary"
             >
-              <Home size={15} />
-              <span>Home</span>
+              <ShoppingCart className="h-6 w-6" aria-hidden="true" />
+              {cartCount > 0 && (
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-content">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
             </Link>
 
-            <ThemeToggle
-              showLabel
-              className="btn btn-ghost btn-sm w-full justify-center gap-2 bg-base-200 text-base-content hover:bg-base-300"
-            />
-          </div>
-
-          {/* Nav Items Container */}
-          <nav className="p-4 space-y-1 overflow-y-auto max-h-[60vh]">
-            <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-base-content/60 mb-2">
-              Navigation
-            </p>
-            
-            {/* Default Pages Links */}
-            <div className="pt-2 border-t border-base-300 space-y-1">
-              { 
-                navLinks.map((link) => { 
-                  return (
-                    <Link
-                    key={link.href}
-                href={link.href}
-                onClick={() => setShowNav(false)}
-                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-base-content/80 hover:text-base-content hover:bg-base-200"
+            {loading ? (
+              <div
+                className="skeleton mx-1 h-8 w-8 rounded-full"
+                role="status"
+                aria-label="Loading account"
+              />
+            ) : user ? (
+              <Link
+                href="/dashboard/profile"
+                aria-label="My profile"
+                className="flex h-10 w-10 items-center justify-center"
               >
-                      { link.label}
+                <UserAvatar name={user.name} imageUrl={user.imageUrl} />
               </Link>
-                  )
-                })
-              }
-              
-            </div>
-          </nav>
+            ) : (
+              <Link
+                href="/login"
+                aria-label="Sign in"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-secondary-content/80 transition-colors hover:bg-secondary-content/10 hover:text-primary"
+              >
+                <User className="h-6 w-6" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         </div>
 
-        {/* Bottom Section (Logout) */}
-        {user && (
-          <div className="p-4 border-t border-base-300">
+        <div
+          className="px-3 py-2"
+          onFocusCapture={() => {
+            searchFocused.current = true;
+          }}
+          onBlurCapture={() => {
+            searchFocused.current = false;
+          }}
+        >
+          <SearchForm variant="mobile" />
+        </div>
+      </header>
+
+      {/* ───────────── Backdrop ───────────── */}
+      <div
+        onClick={closeDrawer}
+        aria-hidden="true"
+        className={`fixed inset-0 z-60 bg-black/60 backdrop-blur-[2px] transition-opacity duration-300 motion-reduce:transition-none md:hidden ${
+          isDrawerOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      />
+
+      {/* ───────────── Drawer ───────────── */}
+      <aside
+        id="mobile-drawer"
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Main menu"
+        className={`fixed left-0 top-0 z-70 flex h-dvh w-[85%] max-w-sm flex-col border-r border-base-300 bg-base-100 text-base-content shadow-2xl transition-[transform,visibility] duration-300 ease-in-out motion-reduce:transition-none md:hidden ${
+          isDrawerOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-base-300 p-4">
+          <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
+            <LayoutGrid
+              className="h-5 w-5 text-base-content/70"
+              aria-hidden="true"
+            />
+            Menu
+          </h2>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={closeDrawer}
+            aria-label="Close menu"
+            className="rounded-lg p-2 text-base-content/60 transition-colors hover:bg-base-200 hover:text-base-content"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+          {user ? (
+            <div className="mb-4 flex items-center gap-3 rounded-2xl bg-base-200 p-3">
+              <UserAvatar
+                name={user.name}
+                imageUrl={user.imageUrl}
+                size="md"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold">{user.name}</p>
+                <p className="truncate text-xs text-base-content/60">
+                  {user.email}
+                </p>
+              </div>
+            </div>
+          ) : (
+            !loading && (
+              <Link
+                href="/login"
+                onClick={closeDrawer}
+                className="btn btn-primary mb-4 w-full gap-2 rounded-xl"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                Sign In
+              </Link>
+            )
+          )}
+
+          <nav aria-label="Mobile navigation">
+            <ul className="space-y-1">
+              {navLinks.map((link) => {
+                const active = isActivePath(pathname, link.href);
+                return (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      onClick={closeDrawer}
+                      aria-current={active ? "page" : undefined}
+                      className={rowClasses(active)}
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          {user && (
+            <div className="mt-5 border-t border-base-300 pt-4">
+              <p className="mb-1 px-3 text-xs font-semibold text-base-content/50">
+                Account
+              </p>
+              <ul className="space-y-1">
+                {accountLinks.map(({ href, label, Icon }) => {
+                  const active = pathname === href;
+                  return (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        onClick={closeDrawer}
+                        aria-current={active ? "page" : undefined}
+                        className={rowClasses(active)}
+                      >
+                        <Icon
+                          className="h-4 w-4 text-base-content/60"
+                          aria-hidden="true"
+                        />
+                        {label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-2 border-t border-base-300 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="flex items-center justify-between rounded-xl px-3 py-1">
+            <span className="text-sm font-medium text-base-content/80">
+              Appearance
+            </span>
+            <ThemeToggle className="btn btn-ghost btn-circle btn-sm text-base-content hover:bg-base-200" />
+          </div>
+
+          {user && (
             <button
               type="button"
               onClick={() => {
-                setShowNav(false);
-                handleLogout();
+                closeDrawer();
+                void handleLogout();
               }}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-error/10 text-error hover:bg-error/20 font-semibold text-xs transition-colors border border-error/20"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-error/20 bg-error/10 px-4 py-2.5 text-sm font-semibold text-error transition-colors hover:bg-error/20"
             >
-              <LogOut size={16} />
+              <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>Log Out</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </aside>
     </>
   );

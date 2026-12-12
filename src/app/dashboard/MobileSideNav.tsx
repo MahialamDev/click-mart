@@ -5,20 +5,24 @@ import Link from "next/link";
 import {
   Menu,
   X,
-  LogOut,
   Home,
   User,
   Package,
   LayoutDashboard,
   Users,
+  Store,
+  ShoppingBag,
+  MessageSquareText,
+  Settings,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import ThemeToggle from "@/components/UI/ThemeToggle";
+import DashboardLogoutButton from "./DashboardLogoutButton";
 
 type SideLink = {
   href: string;
   label: string;
-  icon: "profile" | "product" | "dashboard" | "users";
+  icon: "profile" | "product" | "dashboard" | "users" | "store" | "orders" | "reviews" | "settings";
 };
 
 const iconMap = {
@@ -26,14 +30,17 @@ const iconMap = {
   product: Package,
   users: Users,
   profile: User,
+  store: Store,
+  orders: ShoppingBag,
+  reviews: MessageSquareText,
+  settings: Settings,
 };
 
 interface MobileSideNavProps {
   links: SideLink[];
-  onLogout?: () => void;
 }
 
-const MobileSideNav = ({ links, onLogout }: MobileSideNavProps) => {
+const MobileSideNav = ({ links }: MobileSideNavProps) => {
   const [showNav, setShowNav] = useState(false);
   const pathName = usePathname()
 
@@ -129,17 +136,10 @@ const MobileSideNav = ({ links, onLogout }: MobileSideNavProps) => {
 
         {/* Bottom Section (Log Out) */}
         <div className="p-4 border-t border-base-300">
-          <button
-            type="button"
-            onClick={() => {
-              setShowNav(false);
-              if (onLogout) onLogout();
-            }}
+          <DashboardLogoutButton
+            onStart={() => setShowNav(false)}
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-error/10 text-error hover:bg-error/20 font-semibold text-sm transition-colors border border-error/20"
-          >
-            <LogOut size={18} />
-            <span>Log Out</span>
-          </button>
+          />
         </div>
       </aside>
     </>

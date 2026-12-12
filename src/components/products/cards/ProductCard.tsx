@@ -43,6 +43,16 @@ export default function ProductCard({ product }: { product: Product }) {
             )}
           </div>
 
+          {product.store?.status === "APPROVED" && (
+            <Link
+              href={`/store/${product.store.slug}`}
+              className="badge badge-primary badge-outline mt-2 gap-1"
+              aria-label={`Visit ${product.store.name} store`}
+            >
+              {product.store.name}
+            </Link>
+          )}
+
           {/* Title Link */}
           <h2 className="font-semibold text-sm text-base-content line-clamp-2 min-h-[2.5rem]">
             <Link 
@@ -88,7 +98,7 @@ export default function ProductCard({ product }: { product: Product }) {
         </div>
 
         {/* Client Component Button (No nested <a> inside <button> issues) */}
-        <AddToCartButton productId={product.id} />
+        <AddToCartButton product={product} />
       </div>
     </div>
   );

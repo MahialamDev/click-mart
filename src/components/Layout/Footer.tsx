@@ -3,13 +3,23 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Mail, Phone, MapPin, Send, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
-import { FaFacebookF, FaTwitter, FaInstagram, FaLinkedinIn } from 'react-icons/fa';
+import { Mail, Phone, MapPin, Send, ShieldCheck, Truck, RotateCcw, MessageCircle } from 'lucide-react';
+import { FaFacebookF } from 'react-icons/fa';
+import Logo from '@/components/UI/Logo';
+import { useSiteSettings } from '@/Provider/SiteSettingsProvider';
+import { siteConfig } from '@/lib/config/site';
 
 const hiddenNav = ['/dashboard'];
 
 const Footer = () => {
   const pathname = usePathname();
+  const { settings } = useSiteSettings();
+  const address = settings.address || siteConfig.contact.address;
+  const phone = settings.contactPhone || siteConfig.contact.phone;
+  const email = settings.contactEmail || siteConfig.contact.email;
+  const whatsappHref = settings.whatsappNumber
+    ? `https://wa.me/${settings.whatsappNumber.replace(/\D/g, '')}`
+    : null;
 
   // Hide footer in dashboard routes
   if (hiddenNav.some((route) => pathname.startsWith(route))) {
@@ -62,27 +72,35 @@ const Footer = () => {
           
           {/* Brand Info */}
           <div className="sm:col-span-2 space-y-4">
-            <Link href="/" className="text-2xl font-black tracking-tight text-secondary-content flex items-center gap-1">
-              Elect<span className="text-primary">box</span>
-            </Link>
+            <Logo size="sm" showIcon={false} />
             <p className="text-xs sm:text-sm text-secondary-content/60 leading-relaxed max-w-sm">
-              Your trusted destination for premium electronics, smart gadgets, wireless gear, and accessories.
+              {settings.tagline || siteConfig.description}
             </p>
             
             {/* Social Icons */}
             <div className="flex space-x-3 pt-2">
-              <a href="#" className="h-9 w-9 rounded-xl bg-secondary-content/10 flex items-center justify-center text-secondary-content/80 hover:bg-primary hover:text-primary-content transition-all">
-                <FaFacebookF className="h-4 w-4" />
-              </a>
-              <a href="#" className="h-9 w-9 rounded-xl bg-secondary-content/10 flex items-center justify-center text-secondary-content/80 hover:bg-primary hover:text-primary-content transition-all">
-                <FaTwitter className="h-4 w-4" />
-              </a>
-              <a href="#" className="h-9 w-9 rounded-xl bg-secondary-content/10 flex items-center justify-center text-secondary-content/80 hover:bg-primary hover:text-primary-content transition-all">
-                <FaInstagram className="h-4 w-4" />
-              </a>
-              <a href="#" className="h-9 w-9 rounded-xl bg-secondary-content/10 flex items-center justify-center text-secondary-content/80 hover:bg-primary hover:text-primary-content transition-all">
-                <FaLinkedinIn className="h-4 w-4" />
-              </a>
+              {settings.facebookUrl && (
+                <a
+                  href={settings.facebookUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Facebook"
+                  className="h-9 w-9 rounded-xl bg-secondary-content/10 flex items-center justify-center text-secondary-content/80 hover:bg-primary hover:text-primary-content transition-all"
+                >
+                  <FaFacebookF className="h-4 w-4" />
+                </a>
+              )}
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="WhatsApp"
+                  className="h-9 w-9 rounded-xl bg-secondary-content/10 flex items-center justify-center text-secondary-content/80 hover:bg-primary hover:text-primary-content transition-all"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                </a>
+              )}
             </div>
           </div>
 
@@ -137,25 +155,31 @@ const Footer = () => {
 
         {/* Address & Contact Strip */}
         <div className="mt-10 pt-8 border-t border-secondary-content/20 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-secondary-content/60">
-          <div className="flex items-center gap-3">
-            <MapPin className="h-4 w-4 text-primary shrink-0" />
-            <span>Jamalpur, Bangladesh</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <Phone className="h-4 w-4 text-primary shrink-0" />
-            <span>+880 1234-567890</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <Mail className="h-4 w-4 text-primary shrink-0" />
-            <span>support@electbox.com</span>
-          </div>
+          {address && (
+            <div className="flex items-center gap-3">
+              <MapPin className="h-4 w-4 text-primary shrink-0" />
+              <span>{address}</span>
+            </div>
+          )}
+          {phone && (
+            <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="flex items-center gap-3">
+              <Phone className="h-4 w-4 text-primary shrink-0" />
+              <span>{phone}</span>
+            </a>
+          )}
+          {email && (
+            <a href={`mailto:${email}`} className="flex items-center gap-3">
+              <Mail className="h-4 w-4 text-primary shrink-0" />
+              <span>{email}</span>
+            </a>
+          )}
         </div>
       </div>
 
       {/* Bottom Copyright Bar */}
       <div className="bg-secondary py-4 border-t border-secondary-content/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-secondary-content/50 gap-2">
-          <p>© {new Date().getUTCFullYear()} Electbox Inc. All rights reserved.</p>
+          <p>© {new Date().getUTCFullYear()} {settings.siteName}. All rights reserved.</p>
           <div className="flex space-x-4">
             <a href="#" className="hover:text-secondary-content transition-colors">Privacy Policy</a>
             <a href="#" className="hover:text-secondary-content transition-colors">Terms of Service</a>

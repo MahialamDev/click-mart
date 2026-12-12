@@ -25,6 +25,7 @@ export async function getCurrentUser() {
         id: user.id,
         name: user.name,
         email: user.email,
+        phone: user.phone,
         role: user.role,
         imageUrl: user.imageUrl,
         createdAt: user.createdAt.toISOString(),

@@ -80,6 +80,7 @@ export const GET = withErrorHandler(async () => {
         id: true,
         name: true,
         email: true,
+        phone: true,
         role: true,
         imageUrl: true,
         createdAt: true,

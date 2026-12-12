@@ -1,8 +1,14 @@
 'use client'
 import Link from 'next/link';
-import { CgProductHunt, CgProfile } from "react-icons/cg";
-import { FaUserSecret } from "react-icons/fa6";
-import { MdDashboard } from "react-icons/md";
+import {
+  LayoutDashboard,
+  MessageSquareText,
+  Package,
+  Settings,
+  ShoppingBag,
+  Store,
+  UserRound,
+} from "lucide-react";
 import { usePathname } from 'next/navigation';
 
 import React from 'react';
@@ -11,18 +17,22 @@ import React from 'react';
 type SideLink = {
   href: string;
   label: string;
-  icon:  "profile" | "product" | "dashboard" | "users";
+  icon: "profile" | "product" | "dashboard" | "users" | "store" | "orders" | "reviews" | "settings";
 };
 
 const SidebarNav = ({ links }: { links: SideLink[] }) => {
   const pathName = usePathname();
   // all icons
   const icons = {
-    profile: CgProfile,
-    product: CgProductHunt,
-    dashboard: MdDashboard,
-    users: FaUserSecret
-  }
+    profile: UserRound,
+    product: Package,
+    dashboard: LayoutDashboard,
+    users: Store,
+    store: Store,
+    orders: ShoppingBag,
+    reviews: MessageSquareText,
+    settings: Settings,
+  };
     return (
          <div className="space-y-1.5">
         {links.map((link) => {

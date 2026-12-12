@@ -134,8 +134,53 @@ export const POST = withErrorHandler(async (request: Request) => {
 
 
 
-export const GET = withErrorHandler(async () => {
+export const GET = withErrorHandler(async (request: Request) => {
   try {
+    const guestProductIds = new URL(request.url).searchParams.getAll("guestProductId");
+    if (guestProductIds.length > 0) {
+      if (
+        guestProductIds.length > 50 ||
+        guestProductIds.some((id) => !id || id.length > 100)
+      ) {
+        return sendResponse({
+          success: false,
+          statusCode: 400,
+          message: "Guest cart product IDs are invalid.",
+        });
+      }
+
+      const products = await prisma.product.findMany({
+        where: {
+          id: { in: [...new Set(guestProductIds)] },
+          OR: [
+            { storeId: null },
+            { store: { is: { status: "APPROVED" } } },
+          ],
+        },
+        select: {
+          id: true,
+          title: true,
+          price: true,
+          originalPrice: true,
+          sku: true,
+          storeId: true,
+          stock: true,
+          images: {
+            select: { url: true },
+            orderBy: { sortOrder: "asc" },
+            take: 1,
+          },
+        },
+      });
+
+      return sendResponse({
+        success: true,
+        statusCode: 200,
+        message: "Guest cart products fetched successfully.",
+        data: { products },
+      });
+    }
+
     // বর্তমান logged-in user
     const user = await getCurrentUser();
 
@@ -168,13 +213,14 @@ export const GET = withErrorHandler(async () => {
                 price: true,
                 originalPrice: true,
                 sku: true,
-                
+                storeId: true,
+                stock: true,
 
                 images: {
                   select: {
                     url: true,
                   },
-
+                  orderBy: { sortOrder: "asc" },
                   take: 1,
                 },
               },
@@ -303,9 +349,9 @@ export const DELETE = withErrorHandler(async (request: Request) => {
 
     if (!cartItem) {
       return sendResponse({
-        success: false,
-        statusCode: 404,
-        message: "Cart item not found.",
+        success: true,
+        statusCode: 200,
+        message: "Cart item was already removed.",
       });
     }
 

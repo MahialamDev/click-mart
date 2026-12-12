@@ -8,6 +8,7 @@ import NextAuthProvider from "@/Provider/NextAuthProvider";
 import ReduxProvider from "@/Provider/ReduxProvider";
 import ThemeProvider from "@/Provider/ThemeProvider";
 import AuthInitializer from "@/Provider/AuthInitializer";
+import SiteSettingsProvider from "@/Provider/SiteSettingsProvider";
 import MobileViewIcon from "@/components/Layout/MobileViewIcon";
 
 const geistSans = Geist({
@@ -96,18 +97,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-base-100 text-base-content">
         <ThemeProvider>
-          <NextAuthProvider>
-            <ReduxProvider>
-              <AuthInitializer />
-              <Navbar />
-              <main className="flex-1">
-                {children}
-                <Toaster position="top-right" />
-              </main>
-              <Footer />
-              <MobileViewIcon />
-            </ReduxProvider>
-          </NextAuthProvider>
+          <SiteSettingsProvider>
+            <NextAuthProvider>
+              <ReduxProvider>
+                <AuthInitializer />
+                <Navbar />
+                <main className="flex-1">
+                  {children}
+                  <Toaster position="top-right" />
+                </main>
+                <Footer />
+                <MobileViewIcon />
+              </ReduxProvider>
+            </NextAuthProvider>
+          </SiteSettingsProvider>
         </ThemeProvider>
       </body>
     </html>

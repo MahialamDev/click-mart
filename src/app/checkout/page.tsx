@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import Image from 'next/image';
 import { 
@@ -20,17 +20,15 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
+import axios from 'axios';
 import axiosInstance from '@/Hooks/axiosInstance';
-
-type RootState = {
-  auth: {
-    user: {
-      name?: string;
-      email?: string;
-      phone?: string;
-    } | null;
-  };
-};
+import { notifyCartUpdated } from '@/lib/cart-events';
+import {
+  clearGuestCart,
+  fetchGuestCartProducts,
+  readGuestCart,
+} from '@/lib/guest-cart';
+import type { RootState } from '@/redux/store';
 
 interface Address {
   id: string;
@@ -43,12 +41,19 @@ interface Address {
 
 interface CartItem {
   id: string;
+  source: 'account' | 'device';
+  cartItemId: string | null;
   productId: string;
   name: string;
   price: number;
+  originalPrice: number | null;
   quantity: number;
   image: string | null;
   color?: string;
+  storeId: string | null;
+  sku: string;
+  stock: number;
+  available: boolean;
 }
 
 interface ApiCartItem {
@@ -59,39 +64,37 @@ interface ApiCartItem {
     id: string;
     title: string;
     price: number;
+    originalPrice: number | null;
+    storeId: string | null;
+    sku: string;
+    stock: number;
     images?: {
       url: string;
     }[];
   };
 }
 
-const onlineProviders = ['bkash', 'nagad', 'rocket', 'card'] as const;
-type OnlineProvider = (typeof onlineProviders)[number];
-
-const initialAddresses: Address[] = [
-  {
-    id: 'addr-1',
-    title: 'Home',
-    name: 'Md Mahi Alam',
-    phone: '01712345678',
-    city: 'Jamalpur',
-    fullAddress: 'Station Road, Jamalpur Sadar, Jamalpur',
-  },
-  {
-    id: 'addr-2',
-    title: 'Office',
-    name: 'Mahialam Rahat',
-    phone: '01887654321',
-    city: 'Dhaka',
-    fullAddress: 'Level 5, Software Technology Park, Kawran Bazar, Dhaka',
-  },
-];
+function getOrderErrorMessage(error: unknown): string {
+  if (axios.isAxiosError<{ message?: string }>(error)) {
+    return error.response?.data?.message || 'Order could not be placed. Please try again.';
+  }
+  return error instanceof Error
+    ? error.message
+    : 'Order could not be placed. Please try again.';
+}
 
 export default function CheckoutPage() {
   const reduxUser = useSelector((state: RootState) => state.auth.user);
+  const authLoading = useSelector((state: RootState) => state.auth.loading);
+  const userId = reduxUser?.id;
+  const [guestEmail, setGuestEmail] = useState('');
 
-  const [addresses, setAddresses] = useState<Address[]>(initialAddresses);
-  const [selectedAddressId, setSelectedAddressId] = useState<string>(initialAddresses[0]?.id || '');
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [addressesLoading, setAddressesLoading] = useState(true);
+  const [addressesError, setAddressesError] = useState(false);
+  const [addressSaving, setAddressSaving] = useState(false);
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
@@ -100,7 +103,6 @@ export default function CheckoutPage() {
   const [cartLoading, setCartLoading] = useState(true);
   const [cartError, setCartError] = useState(false);
   const [cartReloadCount, setCartReloadCount] = useState(0);
-  const nextAddressId = useRef(0);
 
   const router = useRouter();
   
@@ -115,75 +117,186 @@ export default function CheckoutPage() {
   useEffect(() => {
     let active = true;
 
-  const getCart = async () => {
-    try {
-      setCartLoading(true);
-      setCartError(false);
+    const getCart = async () => {
+      try {
+        setCartLoading(true);
+        setCartError(false);
+        const deviceLines = readGuestCart();
+        const [deviceProducts, accountResponse] = await Promise.all([
+          fetchGuestCartProducts(deviceLines),
+          userId
+            ? axiosInstance.get('/cart')
+            : Promise.resolve({ data: { success: true, data: { items: [] } } }),
+        ]);
+        if (!accountResponse.data?.success) {
+          throw new Error(accountResponse.data?.message || 'Unable to load account cart.');
+        }
 
-      const res = await axiosInstance.get("/cart");
-      if (!res.data?.success) {
-        throw new Error(res.data?.message || "Unable to load cart.");
-      }
-
-      const items = res.data?.data?.items || [];
-
-      const formattedItems: CartItem[] = items.map(
-        (item: ApiCartItem) => ({
-          id: item.id,
+        const accountItems: ApiCartItem[] = accountResponse.data.data?.items || [];
+        const formattedAccountItems: CartItem[] = accountItems.map((item) => ({
+          id: `account:${item.id}`,
+          source: 'account',
+          cartItemId: item.id,
           productId: item.product.id,
           name: item.product.title,
           price: item.product.price,
+          originalPrice: item.product.originalPrice,
           quantity: item.quantity,
           image: item.product.images?.[0]?.url || null,
-          color: item.color
-        }),
-      );
+          color: item.color || undefined,
+          storeId: item.product.storeId,
+          sku: item.product.sku,
+          stock: item.product.stock,
+          available: item.product.stock > 0,
+        }));
+        const deviceProductMap = new Map(
+          deviceProducts.map((product) => [product.id, product]),
+        );
+        const formattedDeviceItems: CartItem[] = deviceLines.map((item) => {
+          const product = deviceProductMap.get(item.productId);
+          return {
+            id: `device:${item.productId}`,
+            source: 'device',
+            cartItemId: null,
+            productId: item.productId,
+            name: product?.title || 'Product no longer available',
+            price: product?.price ?? 0,
+            originalPrice: product?.originalPrice ?? null,
+            quantity: item.quantity,
+            image: product?.images[0]?.url || null,
+            color: item.color || undefined,
+            storeId: product?.storeId ?? null,
+            sku: product?.sku || '',
+            stock: product?.stock ?? 0,
+            available: Boolean(product && product.stock > 0),
+          };
+        });
 
-      if (active) setOrderItems(formattedItems);
-    } catch (error) {
-      console.error("Failed to fetch cart:", error);
-      if (active) {
-        setCartError(true);
-        setOrderItems([]);
+        if (active) setOrderItems([...formattedAccountItems, ...formattedDeviceItems]);
+      } catch (error) {
+        console.error('Failed to load checkout carts:', error);
+        if (active) {
+          setCartError(true);
+          setOrderItems([]);
+        }
+      } finally {
+        if (active) setCartLoading(false);
       }
-    } finally {
-      if (active) setCartLoading(false);
-    }
-  };
+    };
 
+    if (authLoading) return () => {
+      active = false;
+    };
     void getCart();
     return () => {
       active = false;
     };
-  }, [cartReloadCount]);
+  }, [authLoading, cartReloadCount, userId]);
+
+  useEffect(() => {
+    const reload = () => setCartReloadCount((count) => count + 1);
+    window.addEventListener('clickmart:cart-updated', reload);
+    window.addEventListener('storage', reload);
+    return () => {
+      window.removeEventListener('clickmart:cart-updated', reload);
+      window.removeEventListener('storage', reload);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (authLoading || !userId) return () => {
+      active = false;
+    };
+
+    const loadAddresses = async () => {
+      try {
+        setAddressesLoading(true);
+        setAddressesError(false);
+        const response = await axiosInstance.get<{
+          success: boolean;
+          data?: Address[];
+        }>('/addresses');
+        if (!response.data.success || !Array.isArray(response.data.data)) {
+          throw new Error('Address response was invalid.');
+        }
+        if (active) {
+          setAddresses(response.data.data);
+          setSelectedAddressId((current) =>
+            current && response.data.data?.some((address) => address.id === current)
+              ? current
+              : response.data.data?.[0]?.id || '',
+          );
+        }
+      } catch {
+        console.error('Failed to load saved addresses.');
+        if (active) setAddressesError(true);
+      } finally {
+        if (active) setAddressesLoading(false);
+      }
+    };
+    void loadAddresses();
+    return () => {
+      active = false;
+    };
+  }, [authLoading, userId]);
 
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'online'>('cod');
-  const [onlineProvider, setOnlineProvider] = useState<OnlineProvider>('bkash');
-
   const subtotal = orderItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const deliveryCharge = 70;
+  const storeCount = new Set(orderItems.map((item) => item.storeId || 'platform')).size;
+  const selectedAddress = addresses.find((address) => address.id === selectedAddressId);
+  const shippingCity = selectedAddress?.city || addressForm.city;
+  const deliveryZone =
+    shippingCity.toLowerCase().includes('dhaka') ? 'inside' : 'outside';
+  const deliveryCharge =
+    (storeCount || 1) * (deliveryZone === 'inside' ? 70 : 130);
   const grandTotal = subtotal + deliveryCharge;
+  const guestDetailsValid =
+    Boolean(addressForm.name.trim()) &&
+    /^\+?[0-9\s().-]{6,40}$/.test(addressForm.phone.trim()) &&
+    Boolean(addressForm.city.trim()) &&
+    Boolean(addressForm.fullAddress.trim());
 
-  const handleSaveAddress = (e: React.FormEvent) => {
+  const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!addressForm.name || !addressForm.phone || !addressForm.fullAddress) {
-      alert('Please fill out all required fields.');
+      toast.error('Please fill out all required address fields.');
       return;
     }
 
-    if (editingAddressId) {
-      setAddresses((prev) =>
-        prev.map((addr) => (addr.id === editingAddressId ? { ...addr, ...addressForm } : addr))
+    setAddressSaving(true);
+    try {
+      const response = editingAddressId
+        ? await axiosInstance.patch<{
+            success: boolean;
+            message?: string;
+            data?: Address;
+          }>(`/addresses/${editingAddressId}`, addressForm)
+        : await axiosInstance.post<{
+            success: boolean;
+            message?: string;
+            data?: Address;
+          }>('/addresses', addressForm);
+      if (!response.data.success || !response.data.data) {
+        throw new Error(response.data.message || 'Address could not be saved.');
+      }
+      const savedAddress = response.data.data;
+      setAddresses((current) =>
+        editingAddressId
+          ? current.map((address) =>
+              address.id === savedAddress.id ? savedAddress : address,
+            )
+          : [...current, savedAddress],
       );
-    } else {
-      const newAddr: Address = {
-        id: `addr-new-${nextAddressId.current++}`,
-        ...addressForm,
-      };
-      setAddresses((prev) => [...prev, newAddr]);
-      setSelectedAddressId(newAddr.id);
+      setSelectedAddressId(savedAddress.id);
+      toast.success('Address saved.');
+      closeModal();
+    } catch {
+      console.error('Failed to save delivery address.');
+      toast.error('Address could not be saved. Please check the details.');
+    } finally {
+      setAddressSaving(false);
     }
-    closeModal();
   };
 
   const openAddModal = () => {
@@ -211,15 +324,26 @@ export default function CheckoutPage() {
     setIsModalOpen(true);
   };
 
-  const handleDeleteAddress = (id: string, e: React.MouseEvent) => {
+  const handleDeleteAddress = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (addresses.length <= 1) {
-      alert('You must keep at least one address.');
+      toast.error('Add another address before deleting this one.');
       return;
     }
-    const filtered = addresses.filter((a) => a.id !== id);
-    setAddresses(filtered);
-    if (selectedAddressId === id) setSelectedAddressId(filtered[0].id);
+    if (!window.confirm('Delete this saved address?')) return;
+    try {
+      const response = await axiosInstance.delete(`/addresses/${id}`);
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || 'Address could not be deleted.');
+      }
+      const filtered = addresses.filter((address) => address.id !== id);
+      setAddresses(filtered);
+      if (selectedAddressId === id) setSelectedAddressId(filtered[0]?.id || '');
+      toast.success('Address deleted.');
+    } catch {
+      console.error('Failed to delete saved address.');
+      toast.error('Address could not be deleted. It may be linked to an order.');
+    }
   };
 
   const closeModal = () => {
@@ -227,7 +351,11 @@ export default function CheckoutPage() {
     setEditingAddressId(null);
   };
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
+    if (authLoading) {
+      toast.error('Please wait while account status is checked.');
+      return;
+    }
     if (cartLoading || cartError) {
       toast.error('Please wait for your cart to load.');
       return;
@@ -237,14 +365,64 @@ export default function CheckoutPage() {
       toast.error('Your cart is empty.');
       return;
     }
-
-    const activeAddress = addresses.find((a) => a.id === selectedAddressId);
-    if (!activeAddress) {
-      toast.error('Please select a valid address.');
+    if (orderItems.some((item) => !item.available)) {
+      toast.error('Remove unavailable products from your cart before ordering.');
       return;
     }
-    toast.success(`Order Placed Successfully via ${paymentMethod === 'cod' ? 'Cash on Delivery' : onlineProvider.toUpperCase()}!`);
-    router.push('/checkout/order-confirm/Du-441')
+
+    const activeAddress = reduxUser ? selectedAddress : null;
+    if (reduxUser && !activeAddress) {
+      toast.error('Please select a valid saved address.');
+      return;
+    }
+    if (!reduxUser && !guestDetailsValid) {
+      toast.error('Enter your name, a valid phone number, city, and delivery address.');
+      return;
+    }
+    setOrderSubmitting(true);
+    try {
+      const guestItems = readGuestCart();
+      const response = await axiosInstance.post<{
+        success: boolean;
+        message?: string;
+        data?: Array<{ id: string }>;
+      }>('/orders', {
+        guestCheckout: !reduxUser,
+        paymentMethod: paymentMethod === 'cod' ? 'COD' : 'ONLINE',
+        guestItems,
+        ...(activeAddress
+          ? { addressId: activeAddress.id }
+          : {
+              guestDelivery: {
+                name: addressForm.name.trim(),
+                email: guestEmail.trim(),
+                phone: addressForm.phone.trim(),
+                city: addressForm.city.trim(),
+                fullAddress: addressForm.fullAddress.trim(),
+              },
+            }),
+      });
+      if (
+        !response.data.success ||
+        !Array.isArray(response.data.data) ||
+        response.data.data.length === 0
+      ) {
+        throw new Error(response.data.message || 'Order could not be placed.');
+      }
+      clearGuestCart();
+      notifyCartUpdated();
+      toast.success('Your order has been placed.');
+      router.push(
+        `/checkout/order-confirm/${encodeURIComponent(
+          response.data.data.map((order) => order.id).join(','),
+        )}`,
+      );
+    } catch (error) {
+      console.error('Failed to place order.');
+      toast.error(getOrderErrorMessage(error));
+    } finally {
+      setOrderSubmitting(false);
+    }
   };
 
   return (
@@ -265,18 +443,70 @@ export default function CheckoutPage() {
             {/* 1. Customer Info */}
             <div className="bg-base-100 border border-base-300 p-5 rounded-2xl space-y-4 shadow-sm">
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <User className="w-4 h-4 text-base-content/70" /> Account Details
+                <User className="w-4 h-4 text-base-content/70" />
+                {reduxUser ? 'Account Details' : 'Guest Contact Details'}
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="p-3 bg-base-200 border border-base-300 rounded-xl space-y-1">
-                  <span className="text-base-content/60 block text-[10px]">Name</span>
-                  <p className="font-bold">{reduxUser?.name || 'Md Mahi Alam'}</p>
+              {authLoading ? (
+                <p role="status" className="text-sm text-base-content/60">Checking account status...</p>
+              ) : reduxUser ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div className="p-3 bg-base-200 border border-base-300 rounded-xl space-y-1">
+                    <span className="text-base-content/60 block text-[10px]">Name</span>
+                    <p className="font-bold">{reduxUser.name || 'Signed-in customer'}</p>
+                  </div>
+                  <div className="p-3 bg-base-200 border border-base-300 rounded-xl space-y-1">
+                    <span className="text-base-content/60 block text-[10px]">Email</span>
+                    <p className="font-bold">{reduxUser.email}</p>
+                  </div>
                 </div>
-                <div className="p-3 bg-base-200 border border-base-300 rounded-xl space-y-1">
-                  <span className="text-base-content/60 block text-[10px]">Email</span>
-                  <p className="font-bold">{reduxUser?.email || 'mahi@electbox.com'}</p>
-                </div>
-              </div>
+              ) : (
+                <>
+                  <p className="text-xs text-base-content/70">
+                    No account needed. Enter contact details to place your order.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label className="form-control">
+                      <span className="label-text text-xs mb-1">Full name *</span>
+                      <input
+                        type="text"
+                        required
+                        maxLength={100}
+                        autoComplete="name"
+                        value={addressForm.name}
+                        onChange={(event) =>
+                          setAddressForm({ ...addressForm, name: event.target.value })
+                        }
+                        className="input input-bordered input-sm bg-base-200"
+                      />
+                    </label>
+                    <label className="form-control">
+                      <span className="label-text text-xs mb-1">Phone *</span>
+                      <input
+                        type="tel"
+                        required
+                        maxLength={40}
+                        autoComplete="tel"
+                        value={addressForm.phone}
+                        onChange={(event) =>
+                          setAddressForm({ ...addressForm, phone: event.target.value })
+                        }
+                        className="input input-bordered input-sm bg-base-200"
+                      />
+                    </label>
+                    <label className="form-control">
+                      <span className="label-text text-xs mb-1">Email (optional)</span>
+                      <input
+                        type="email"
+                        maxLength={254}
+                        autoComplete="email"
+                        value={guestEmail}
+                        onChange={(event) => setGuestEmail(event.target.value)}
+                        className="input input-bordered input-sm bg-base-200"
+                      />
+                    </label>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* 2. Shipping Address Selection */}
@@ -285,15 +515,60 @@ export default function CheckoutPage() {
                 <h3 className="text-sm font-bold flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-base-content/70" /> Shipping Address
                 </h3>
-                <button
-                  type="button"
-                  onClick={openAddModal}
-                  className="text-xs font-bold text-base-content hover:underline flex items-center gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Add New
-                </button>
+                {reduxUser && (
+                  <button
+                    type="button"
+                    onClick={openAddModal}
+                    className="text-xs font-bold text-base-content hover:underline flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add New
+                  </button>
+                )}
               </div>
 
+              {authLoading || (reduxUser && addressesLoading) ? (
+                <p role="status" className="text-sm text-base-content/60">
+                  {authLoading ? 'Checking account status...' : 'Loading saved addresses...'}
+                </p>
+              ) : reduxUser && addressesError ? (
+                <p role="alert" className="text-sm text-error">
+                  Saved addresses could not be loaded. Refresh and try again.
+                </p>
+              ) : !reduxUser ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="form-control">
+                    <span className="label-text text-xs mb-1">City *</span>
+                    <input
+                      type="text"
+                      required
+                      maxLength={100}
+                      autoComplete="address-level2"
+                      value={addressForm.city}
+                      onChange={(event) =>
+                        setAddressForm({ ...addressForm, city: event.target.value })
+                      }
+                      className="input input-bordered input-sm bg-base-200"
+                    />
+                  </label>
+                  <label className="form-control sm:col-span-1">
+                    <span className="label-text text-xs mb-1">Full delivery address *</span>
+                    <textarea
+                      required
+                      maxLength={300}
+                      autoComplete="street-address"
+                      value={addressForm.fullAddress}
+                      onChange={(event) =>
+                        setAddressForm({ ...addressForm, fullAddress: event.target.value })
+                      }
+                      className="textarea textarea-bordered textarea-sm bg-base-200"
+                    />
+                  </label>
+                </div>
+              ) : addresses.length === 0 ? (
+                <p className="text-sm text-base-content/60">
+                  Add a delivery address to continue.
+                </p>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {addresses.map((addr) => {
                   const isSelected = selectedAddressId === addr.id;
@@ -336,6 +611,7 @@ export default function CheckoutPage() {
                   );
                 })}
               </div>
+              )}
             </div>
 
             {/* 3. Payment Method */}
@@ -378,23 +654,9 @@ export default function CheckoutPage() {
 
               {paymentMethod === 'online' && (
                 <div className="pt-3 border-t border-base-300 space-y-2">
-                  <p className="text-xs font-bold">Select Online Gateway:</p>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {onlineProviders.map((provider) => (
-                      <button
-                        key={provider}
-                        type="button"
-                        onClick={() => setOnlineProvider(provider)}
-                        className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                          onlineProvider === provider
-                            ? 'border-primary bg-primary text-primary-content'
-                            : 'border-base-300 bg-base-200 text-base-content/70'
-                        }`}
-                      >
-                        {provider === 'bkash' ? 'bKash' : provider === 'nagad' ? 'Nagad' : provider === 'rocket' ? 'Rocket' : 'Card'}
-                      </button>
-                    ))}
-                  </div>
+                  <p className="text-xs text-warning">
+                    Online payment is not connected yet. This order will remain unpaid and cannot be dispatched until payment is confirmed.
+                  </p>
                 </div>
               )}
             </div>
@@ -407,7 +669,7 @@ export default function CheckoutPage() {
             {/* Ordered Items Preview List */}
             <div className="bg-base-100 border border-base-300 p-5 rounded-2xl space-y-4 shadow-sm">
               <h3 className="font-bold text-sm border-b border-base-300 pb-3 flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-base-content/70" /> Items in Order ({orderItems.length})
+                <ShoppingBag className="w-4 h-4 text-base-content/70" /> Items in Order ({orderItems.reduce((total, item) => total + item.quantity, 0)})
               </h3>
 
               <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
@@ -433,7 +695,13 @@ export default function CheckoutPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <h4 className="font-bold text-xs truncate text-base-content">{item.name}</h4>
-                      <p className="text-[10px] text-base-content/60">Qty: {item.quantity} | Color: {item.color}</p>
+                      <p className="text-[10px] text-base-content/60">
+                        Qty: {item.quantity} | Color: {item.color || 'Default'}
+                        {item.source === 'device' ? ' | Saved on this device' : ''}
+                      </p>
+                      {!item.available && (
+                        <p className="text-[10px] text-error">No longer available</p>
+                      )}
                       <p className="text-xs font-extrabold text-base-content pt-0.5">৳{item.price.toLocaleString()}</p>
                     </div>
                   </div>
@@ -462,9 +730,21 @@ export default function CheckoutPage() {
 
               <button
                 onClick={handlePlaceOrder}
-                disabled={cartLoading || cartError || orderItems.length === 0}
+                disabled={
+                  authLoading ||
+                  cartLoading ||
+                  cartError ||
+                  orderItems.length === 0 ||
+                  orderItems.some((item) => !item.available) ||
+                  Boolean(reduxUser && (addressesLoading || addressesError || !selectedAddressId)) ||
+                  Boolean(!reduxUser && !guestDetailsValid) ||
+                  orderSubmitting
+                }
                 className="btn btn-primary w-full text-primary-content font-black rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2"
               >
+                {orderSubmitting ? (
+                  <span className="loading loading-spinner loading-sm" />
+                ) : null}
                 Confirm Order <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -489,7 +769,7 @@ export default function CheckoutPage() {
               <h3 className="text-sm font-bold">
                 {editingAddressId ? 'Edit Address' : 'Add New Address'}
               </h3>
-              <button onClick={closeModal} className="hover:text-base-content">
+              <button type="button" onClick={closeModal} className="hover:text-base-content">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -510,15 +790,13 @@ export default function CheckoutPage() {
                 </div>
                 <div>
                   <label className="block mb-1 font-semibold text-base-content/70">City</label>
-                  <select
+                  <input
+                    type="text"
+                    required
                     value={addressForm.city}
                     onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
-                    className="select select-sm select-bordered w-full rounded-xl bg-base-200"
-                  >
-                    <option value="Dhaka">Dhaka</option>
-                    <option value="Jamalpur">Jamalpur</option>
-                    <option value="Chittagong">Chittagong</option>
-                  </select>
+                    className="input input-sm input-bordered w-full rounded-xl bg-base-200"
+                  />
                 </div>
               </div>
 
@@ -560,8 +838,8 @@ export default function CheckoutPage() {
                 <button type="button" onClick={closeModal} className="btn btn-sm btn-ghost w-1/2 rounded-xl">
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-sm btn-primary w-1/2 rounded-xl font-bold">
-                  {editingAddressId ? 'Update' : 'Save'}
+                <button type="submit" disabled={addressSaving} className="btn btn-sm btn-primary w-1/2 rounded-xl font-bold">
+                  {addressSaving ? 'Saving...' : editingAddressId ? 'Update' : 'Save'}
                 </button>
               </div>
             </form>

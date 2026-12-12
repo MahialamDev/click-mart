@@ -1,21 +1,42 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ShoppingCart, Heart, Share2, Check } from 'lucide-react';
 import { ProductColor } from '@/types/product';
 import { toast } from 'react-hot-toast';
-import axiosInstance from '@/Hooks/axiosInstance';
+import { useRouter } from 'next/navigation';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/redux/store';
+import {
+  addAuthenticatedCartItem,
+  addGuestCartItem,
+} from '@/lib/guest-cart';
 
 interface ProductActionsProps {
   colors: ProductColor[];
   stock: number;
-  id: string
+  product: {
+    id: string;
+    title: string;
+    price: number;
+    originalPrice: number | null;
+    sku: string;
+    storeId?: string | null;
+    stock: number;
+    images: { url: string }[];
+  };
 }
 
-const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
+const ProductActions = ({ colors, stock, product }: ProductActionsProps) => {
   const [selectedColor, setSelectedColor] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [addingToCart, setAddingToCart] = useState(false);
+  const [activeAction, setActiveAction] = useState<'cart' | 'checkout' | null>(
+    null,
+  );
+  const actionInProgress = useRef(false);
+  const router = useRouter();
+  const userId = useSelector((state: RootState) => state.auth.user?.id);
+  const isBusy = activeAction !== null;
 
   const handleQuantityChange = (type: 'inc' | 'dec') => {
     if (type === 'inc' && quantity < stock) setQuantity((prev) => prev + 1);
@@ -43,28 +64,56 @@ const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
     }
   };
 
-  const handleAddToCart = async () => {
-    setAddingToCart(true);
-    try {
-      const selectedColorName = colors[selectedColor]?.name;
-      const response = await axiosInstance.post('/cart', {
-        productId: id,
-        quantity,
-        color: selectedColorName,
+  const addSelectedProductToCart = async () => {
+    const color = colors[selectedColor]?.name ?? null;
+    if (!userId) {
+      addGuestCartItem(product.id, quantity, color, product.stock, {
+        id: product.id,
+        title: product.title,
+        price: product.price,
+        originalPrice: product.originalPrice,
+        sku: product.sku,
+        storeId: product.storeId ?? null,
+        stock: product.stock,
+        images: product.images.map(({ url }) => ({ url })),
       });
+      return;
+    }
 
-      if (!response.data?.success) {
-        throw new Error(response.data?.message || 'Unable to add product to cart.');
-      }
+    await addAuthenticatedCartItem(product.id, quantity, color);
+  };
 
+  const handleAddToCart = async () => {
+    if (actionInProgress.current) return;
+    actionInProgress.current = true;
+    setActiveAction('cart');
+    try {
+      await addSelectedProductToCart();
       toast.success('Added To Cart');
     } catch (error) {
       console.error('Failed to add product to cart', error);
       toast.error('Unable to add product to cart.');
     } finally {
-      setAddingToCart(false);
+      actionInProgress.current = false;
+      setActiveAction(null);
     }
-  }
+  };
+
+  const handleBuyNow = async () => {
+    if (actionInProgress.current) return;
+    actionInProgress.current = true;
+    setActiveAction('checkout');
+    try {
+      await addSelectedProductToCart();
+      router.push('/checkout');
+    } catch (error) {
+      console.error('Failed to start checkout from product details', error);
+      toast.error('Unable to proceed to checkout. Please try again.');
+    } finally {
+      actionInProgress.current = false;
+      setActiveAction(null);
+    }
+  };
 
   return (
     <div className="space-y-6 pt-2">
@@ -83,6 +132,7 @@ const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
                 key={color.id || idx}
                 type="button"
                 onClick={() => setSelectedColor(idx)}
+                disabled={isBusy}
                 style={
                   !color.className
                     ? { backgroundColor: color.name.toLowerCase() }
@@ -113,7 +163,7 @@ const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
               type="button"
               onClick={() => handleQuantityChange('dec')}
               className="btn btn-ghost btn-sm px-3 rounded-l-xl font-bold text-lg"
-              disabled={quantity <= 1}
+              disabled={isBusy || quantity <= 1}
             >
               -
             </button>
@@ -124,7 +174,7 @@ const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
               type="button"
               onClick={() => handleQuantityChange('inc')}
               className="btn btn-ghost btn-sm px-3 rounded-r-xl font-bold text-lg"
-              disabled={quantity >= stock}
+              disabled={isBusy || quantity >= stock}
             >
               +
             </button>
@@ -134,9 +184,14 @@ const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
             onClick={handleAddToCart}
             type="button"
             className="btn btn-primary flex-1 gap-2 rounded-xl font-bold shadow-lg shadow-primary/20"
-            disabled={stock <= 0 || addingToCart}
+            disabled={stock <= 0 || isBusy}
           >
-            <ShoppingCart className="w-5 h-5" /> {addingToCart ? 'Adding...' : 'Add to Cart'}
+            {activeAction === 'cart' ? (
+              <span className="loading loading-spinner loading-sm" />
+            ) : (
+              <ShoppingCart className="w-5 h-5" />
+            )}
+            {activeAction === 'cart' ? 'Adding...' : 'Add to Cart'}
           </button>
 
           <button
@@ -162,9 +217,17 @@ const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
           <button
             type="button"
             className="btn btn-primary flex-1 font-bold rounded-xl"
-            disabled={stock <= 0}
+            onClick={handleBuyNow}
+            disabled={stock <= 0 || isBusy}
           >
-            Buy Now
+            {activeAction === 'checkout' ? (
+              <>
+                <span className="loading loading-spinner loading-sm" />
+                Preparing checkout...
+              </>
+            ) : (
+              'Buy Now'
+            )}
           </button>
           <button
             type="button"

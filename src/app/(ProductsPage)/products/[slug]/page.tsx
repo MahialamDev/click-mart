@@ -105,12 +105,22 @@ export default async function Page({ params }: Props) {
               stock={product.stock}
               price={product.price}
               originalPrice={product.originalPrice}
+              store={product.store}
             />
 
             <ProductActions
               colors={product.colors || []}
               stock={product.stock}
-              id={ id}
+              product={{
+                id: product.id,
+                title: product.title,
+                price: product.price,
+                originalPrice: product.originalPrice,
+                sku: product.sku,
+                storeId: product.storeId,
+                stock: product.stock,
+                images: product.images || [],
+              }}
             />
 
             <ProductServiceBadges />
@@ -126,7 +136,7 @@ export default async function Page({ params }: Props) {
               features={product.features || []}
             />
           }
-          reviewsChild={<ProductReviews reviews={product.reviews || []} />}
+          reviewsChild={<ProductReviews productId={id} />}
         />
       </div>
     </main>

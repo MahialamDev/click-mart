@@ -5,33 +5,51 @@ import React, { ReactNode } from "react";
 import SidebarNav from "./SidebarNav";
 import MobileSideNav from "./MobileSideNav";
 import { HiOutlineSparkles, HiShieldCheck } from "react-icons/hi2";
-import { FiLogOut } from "react-icons/fi";
 import { CgProfile } from "react-icons/cg";
 import ThemeToggle from "@/components/UI/ThemeToggle";
+import DashboardLogoutButton from "./DashboardLogoutButton";
 
 type sideLink = {
   href: string;
   label: string;
-  icon: "profile" | "product" | "dashboard" | "users";
+  icon: "profile" | "product" | "dashboard" | "users" | "store" | "orders" | "reviews" | "settings";
 };
 
-// admin Link
 const adminLink: sideLink[] = [
-  { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
+  { href: "/dashboard", label: "Overview", icon: "dashboard" },
+  { href: "/dashboard/sellers", label: "All Stores & Seller Approvals", icon: "store" },
+  { href: "/dashboard/products", label: "All Products", icon: "product" },
+  { href: "/dashboard/orders", label: "All Orders", icon: "orders" },
+  { href: "/dashboard/reviews", label: "All Reviews", icon: "reviews" },
+  { href: "/dashboard/site-settings", label: "Website Customizer", icon: "settings" },
+  { href: "/dashboard/settings/courier", label: "Platform Courier Settings", icon: "settings" },
   { href: "/dashboard/profile", label: "Profile", icon: "profile" },
 ];
 
-// user link
 const userLink: sideLink[] = [
-  { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
+  { href: "/dashboard", label: "Overview", icon: "dashboard" },
   { href: "/dashboard/profile", label: "Profile", icon: "profile" },
-  { href: "/dashboard/products", label: "Products", icon: "dashboard" },
+];
+
+const sellerLink: sideLink[] = [
+  { href: "/dashboard", label: "Overview", icon: "dashboard" },
+  { href: "/dashboard/products", label: "My Products", icon: "product" },
+  { href: "/dashboard/orders", label: "Store Orders", icon: "orders" },
+  { href: "/dashboard/reviews", label: "Product Reviews", icon: "reviews" },
+  { href: "/dashboard/store-profile", label: "Store Profile", icon: "store" },
+  { href: "/dashboard/settings/courier", label: "Courier API Settings", icon: "settings" },
+  { href: "/dashboard/profile", label: "Account Profile", icon: "profile" },
 ];
 
 const Layout = async ({ children }: { children: ReactNode }) => {
   const user = await getCurrentUser();
 
-  const renderLink: sideLink[] = user?.role === "USER" ? userLink : adminLink;
+  const renderLink: sideLink[] =
+    user?.role === "ADMIN"
+      ? adminLink
+      : user?.role === "SELLER"
+        ? sellerLink
+        : userLink;
 
   return (
     <div className="min-h-screen bg-base-200">
@@ -46,10 +64,10 @@ const Layout = async ({ children }: { children: ReactNode }) => {
               </div>
               <div className="flex flex-col">
                 <span className="text-base font-bold tracking-tight text-base-content leading-none">
-                  NextMart
+                  ClickMart
                 </span>
                 <span className="text-[10px] text-base-content/60 font-semibold tracking-wider uppercase mt-1">
-                  Admin Console
+                  {user?.role === "SELLER" ? "Seller Console" : user?.role === "ADMIN" ? "Admin Console" : "Account"}
                 </span>
               </div>
             </div>
@@ -88,13 +106,7 @@ const Layout = async ({ children }: { children: ReactNode }) => {
           </div>
 
           {/* Logout Button */}
-          <button
-            type="button"
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold text-error hover:text-error-content bg-error/10 hover:bg-error border border-error/20 hover:border-transparent transition-all duration-200 shadow-2xs"
-          >
-            <FiLogOut className="h-4 w-4" />
-            <span>Sign Out</span>
-          </button>
+          <DashboardLogoutButton className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold text-error hover:text-error-content bg-error/10 hover:bg-error border border-error/20 hover:border-transparent transition-all duration-200 shadow-2xs" />
         </div>
       </aside>
 

@@ -1,0 +1,662 @@
+[
+  {
+    "id": "prod_001",
+    "slug": "nexa-x1-pro-5g",
+    "sku": "NEX-SMA-0001",
+    "name": "Nexa X1 Pro 5G (12GB/256GB)",
+    "brand": "Nexa",
+    "category": "Smartphones",
+    "price": 54990,
+    "originalPrice": 62990,
+    "discountPercent": 13,
+    "currency": "BDT",
+    "rating": 4.7,
+    "reviewCount": 1284,
+    "stock": 42,
+    "inStock": true,
+    "shortDescription": "6.7-inch 120Hz AMOLED flagship with a 50MP triple camera.",
+    "description": "The Nexa X1 Pro pairs a bright 120Hz AMOLED display with a flagship-class chipset, a 50MP triple camera system and all-day battery life. Fast 67W charging gets you from empty to 70% in about 30 minutes.",
+    "features": [
+      "6.7-inch 120Hz LTPO AMOLED display",
+      "50MP main + 12MP ultrawide + 10MP telephoto",
+      "5,000mAh battery with 67W fast charging",
+      "5G dual SIM with Wi-Fi 6E"
+    ],
+    "specifications": {
+      "Display": "6.7\" AMOLED, 2780 x 1284, 120Hz",
+      "Memory": "12GB RAM / 256GB storage",
+      "Battery": "5,000mAh, 67W wired",
+      "Rear camera": "50MP + 12MP + 10MP",
+      "OS": "Android 15"
+    },
+    "tags": [
+      "smartphone",
+      "5g",
+      "flagship"
+    ],
+    "image": "/images/products/nexa-x1-pro-5g.svg",
+    "images": [
+      "/images/products/nexa-x1-pro-5g.svg"
+    ],
+    "isFeatured": true,
+    "isHotDeal": true,
+    "warrantyMonths": 12,
+    "createdAt": "2026-06-18"
+  },
+  {
+    "id": "prod_002",
+    "slug": "aero-book-14",
+    "sku": "AER-LAP-0002",
+    "name": "Aero Book 14 Ultrabook (Core Ultra 7, 16GB/512GB)",
+    "brand": "Aero",
+    "category": "Laptops",
+    "price": 89990,
+    "originalPrice": null,
+    "discountPercent": 0,
+    "currency": "BDT",
+    "rating": 4.6,
+    "reviewCount": 612,
+    "stock": 18,
+    "inStock": true,
+    "shortDescription": "Lightweight 14-inch 2.8K OLED ultrabook for work and travel.",
+    "description": "A 1.2 kg aluminium ultrabook with a 2.8K OLED display, a quiet cooling design and up to 14 hours of battery life. Built for professionals who need performance without the bulk.",
+    "features": [
+      "14-inch 2.8K OLED, 100% DCI-P3",
+      "Backlit keyboard with fingerprint reader",
+      "Up to 14 hours battery life",
+      "Thunderbolt 4, HDMI 2.1, Wi-Fi 7"
+    ],
+    "specifications": {
+      "Processor": "Intel Core Ultra 7",
+      "Memory": "16GB LPDDR5X",
+      "Storage": "512GB NVMe SSD",
+      "Display": "14\" 2.8K OLED, 90Hz",
+      "Weight": "1.2 kg"
+    },
+    "tags": [
+      "laptop",
+      "ultrabook",
+      "oled"
+    ],
+    "image": "/images/products/aero-book-14.svg",
+    "images": [
+      "/images/products/aero-book-14.svg"
+    ],
+    "isFeatured": true,
+    "isHotDeal": false,
+    "warrantyMonths": 24,
+    "createdAt": "2026-05-30"
+  },
+  {
+    "id": "prod_003",
+    "slug": "auralis-studio-anc",
+    "sku": "AUR-AUD-0003",
+    "name": "Auralis Studio ANC Wireless Headphones",
+    "brand": "Auralis",
+    "category": "Audio",
+    "price": 12990,
+    "originalPrice": 15990,
+    "discountPercent": 19,
+    "currency": "BDT",
+    "rating": 4.8,
+    "reviewCount": 934,
+    "stock": 65,
+    "inStock": true,
+    "shortDescription": "Over-ear wireless headphones with hybrid noise cancellation and 40-hour battery.",
+    "description": "Auralis Studio delivers balanced, detailed sound with hybrid active noise cancellation and a comfortable memory-foam fit. Multipoint Bluetooth keeps your phone and laptop connected at the same time.",
+    "features": [
+      "Hybrid ANC with transparency mode",
+      "40mm dynamic drivers, Hi-Res Audio certified",
+      "Up to 40 hours playback (ANC on)",
+      "Bluetooth 5.3 with multipoint"
+    ],
+    "specifications": {
+      "Driver": "40mm dynamic",
+      "Battery": "40 hours (ANC on)",
+      "Charging": "USB-C, 10 min = 5 hours",
+      "Connectivity": "Bluetooth 5.3, 3.5mm",
+      "Weight": "254 g"
+    },
+    "tags": [
+      "headphones",
+      "anc",
+      "wireless"
+    ],
+    "image": "/images/products/auralis-studio-anc.svg",
+    "images": [
+      "/images/products/auralis-studio-anc.svg"
+    ],
+    "isFeatured": true,
+    "isHotDeal": true,
+    "warrantyMonths": 12,
+    "createdAt": "2026-04-12"
+  },
+  {
+    "id": "prod_004",
+    "slug": "pulse-buds-air",
+    "sku": "PUL-AUD-0004",
+    "name": "Pulse Buds Air True Wireless Earbuds",
+    "brand": "Pulse",
+    "category": "Audio",
+    "price": 3990,
+    "originalPrice": 4990,
+    "discountPercent": 20,
+    "currency": "BDT",
+    "rating": 4.4,
+    "reviewCount": 2156,
+    "stock": 120,
+    "inStock": true,
+    "shortDescription": "Compact true wireless earbuds with ANC and a 30-hour charging case.",
+    "description": "Lightweight earbuds with active noise cancellation, clear call quality and an IPX5 rating for workouts. The pocket-sized case adds up to 30 hours of total playback.",
+    "features": [
+      "Active noise cancellation",
+      "IPX5 sweat and splash resistance",
+      "Up to 30 hours with charging case",
+      "Low-latency gaming mode"
+    ],
+    "specifications": {
+      "Driver": "11mm dynamic",
+      "Battery": "7h buds + 23h case",
+      "Water resistance": "IPX5",
+      "Connectivity": "Bluetooth 5.3",
+      "Charging": "USB-C"
+    },
+    "tags": [
+      "earbuds",
+      "tws",
+      "anc"
+    ],
+    "image": "/images/products/pulse-buds-air.svg",
+    "images": [
+      "/images/products/pulse-buds-air.svg"
+    ],
+    "isFeatured": false,
+    "isHotDeal": true,
+    "warrantyMonths": 6,
+    "createdAt": "2026-07-02"
+  },
+  {
+    "id": "prod_005",
+    "slug": "chrono-fit-s2",
+    "sku": "CHR-WEA-0005",
+    "name": "Chrono Fit S2 Smartwatch",
+    "brand": "Chrono",
+    "category": "Wearables",
+    "price": 5990,
+    "originalPrice": null,
+    "discountPercent": 0,
+    "currency": "BDT",
+    "rating": 4.3,
+    "reviewCount": 1478,
+    "stock": 88,
+    "inStock": true,
+    "shortDescription": "1.5-inch AMOLED smartwatch with GPS, heart-rate and sleep tracking.",
+    "description": "Track workouts, sleep and daily activity with a bright 1.5-inch AMOLED display and built-in GPS. The battery lasts up to 10 days and the watch is water resistant to 5 ATM.",
+    "features": [
+      "Built-in GPS and 100+ sport modes",
+      "24/7 heart-rate and SpO2 monitoring",
+      "Up to 10 days battery life",
+      "5 ATM water resistance"
+    ],
+    "specifications": {
+      "Display": "1.5\" AMOLED, 466 x 466",
+      "Battery": "Up to 10 days",
+      "Sensors": "Heart rate, SpO2, accelerometer, gyro",
+      "Water resistance": "5 ATM",
+      "Compatibility": "Android 8+ / iOS 14+"
+    },
+    "tags": [
+      "smartwatch",
+      "fitness",
+      "gps"
+    ],
+    "image": "/images/products/chrono-fit-s2.svg",
+    "images": [
+      "/images/products/chrono-fit-s2.svg"
+    ],
+    "isFeatured": false,
+    "isHotDeal": false,
+    "warrantyMonths": 12,
+    "createdAt": "2026-03-21"
+  },
+  {
+    "id": "prod_006",
+    "slug": "slate-tab-11",
+    "sku": "SLA-TAB-0006",
+    "name": "Slate Tab 11 (8GB/256GB) with Stylus",
+    "brand": "Slate",
+    "category": "Tablets",
+    "price": 32990,
+    "originalPrice": 36990,
+    "discountPercent": 11,
+    "currency": "BDT",
+    "rating": 4.5,
+    "reviewCount": 503,
+    "stock": 27,
+    "inStock": true,
+    "shortDescription": "11-inch 120Hz tablet with a precision stylus and quad speakers.",
+    "description": "A 11-inch 2.5K display, quad speakers and an included low-latency stylus make Slate Tab 11 a great fit for note-taking, sketching and streaming.",
+    "features": [
+      "11-inch 2.5K 120Hz LCD",
+      "Stylus included, 4096 pressure levels",
+      "Quad speakers with Dolby Atmos",
+      "8,400mAh battery, 33W charging"
+    ],
+    "specifications": {
+      "Display": "11\" 2560 x 1600, 120Hz",
+      "Memory": "8GB RAM / 256GB storage",
+      "Battery": "8,400mAh",
+      "Connectivity": "Wi-Fi 6, Bluetooth 5.2",
+      "OS": "Android 15"
+    },
+    "tags": [
+      "tablet",
+      "stylus",
+      "120hz"
+    ],
+    "image": "/images/products/slate-tab-11.svg",
+    "images": [
+      "/images/products/slate-tab-11.svg"
+    ],
+    "isFeatured": false,
+    "isHotDeal": true,
+    "warrantyMonths": 12,
+    "createdAt": "2026-05-08"
+  },
+  {
+    "id": "prod_007",
+    "slug": "boomrod-mini",
+    "sku": "BOO-AUD-0007",
+    "name": "Boomrod Mini Portable Bluetooth Speaker",
+    "brand": "Boomrod",
+    "category": "Audio",
+    "price": 4490,
+    "originalPrice": null,
+    "discountPercent": 0,
+    "currency": "BDT",
+    "rating": 4.5,
+    "reviewCount": 1822,
+    "stock": 74,
+    "inStock": true,
+    "shortDescription": "Rugged IP67 speaker with deep bass and 18 hours of playtime.",
+    "description": "A compact, waterproof speaker with surprisingly full sound. Dust and water proof to IP67, it floats and keeps playing for up to 18 hours on a single charge.",
+    "features": [
+      "IP67 waterproof and dustproof",
+      "Up to 18 hours playtime",
+      "PartyLink pairs two speakers",
+      "Built-in strap for easy carrying"
+    ],
+    "specifications": {
+      "Output": "20W",
+      "Battery": "18 hours",
+      "Water resistance": "IP67",
+      "Connectivity": "Bluetooth 5.3",
+      "Charging": "USB-C"
+    },
+    "tags": [
+      "speaker",
+      "bluetooth",
+      "waterproof"
+    ],
+    "image": "/images/products/boomrod-mini.svg",
+    "images": [
+      "/images/products/boomrod-mini.svg"
+    ],
+    "isFeatured": false,
+    "isHotDeal": false,
+    "warrantyMonths": 12,
+    "createdAt": "2026-02-14"
+  },
+  {
+    "id": "prod_008",
+    "slug": "voltcell-20k",
+    "sku": "VOL-ACC-0008",
+    "name": "VoltCell 20,000mAh 65W Power Bank",
+    "brand": "VoltCell",
+    "category": "Accessories",
+    "price": 2490,
+    "originalPrice": 2990,
+    "discountPercent": 17,
+    "currency": "BDT",
+    "rating": 4.6,
+    "reviewCount": 2740,
+    "stock": 150,
+    "inStock": true,
+    "shortDescription": "High-capacity power bank that can charge a laptop, phone and tablet.",
+    "description": "20,000mAh capacity with 65W USB-C Power Delivery, enough to charge a laptop and a phone at the same time. A smart display shows exact remaining power.",
+    "features": [
+      "65W USB-C PD output",
+      "Charges up to 3 devices at once",
+      "Digital battery percentage display",
+      "Airline-approved capacity"
+    ],
+    "specifications": {
+      "Capacity": "20,000mAh / 74Wh",
+      "Output": "65W USB-C + 22.5W USB-A",
+      "Input": "45W USB-C",
+      "Ports": "2x USB-C, 1x USB-A",
+      "Weight": "445 g"
+    },
+    "tags": [
+      "power bank",
+      "usb-c",
+      "fast charging"
+    ],
+    "image": "/images/products/voltcell-20k.svg",
+    "images": [
+      "/images/products/voltcell-20k.svg"
+    ],
+    "isFeatured": true,
+    "isHotDeal": true,
+    "warrantyMonths": 12,
+    "createdAt": "2026-06-01"
+  },
+  {
+    "id": "prod_009",
+    "slug": "keyforge-75",
+    "sku": "KEY-ACC-0009",
+    "name": "KeyForge 75 Wireless Mechanical Keyboard",
+    "brand": "KeyForge",
+    "category": "Accessories",
+    "price": 6990,
+    "originalPrice": null,
+    "discountPercent": 0,
+    "currency": "BDT",
+    "rating": 4.7,
+    "reviewCount": 689,
+    "stock": 36,
+    "inStock": true,
+    "shortDescription": "Hot-swappable 75% mechanical keyboard with tri-mode connectivity.",
+    "description": "A compact 75% layout with a gasket-mounted aluminium case and hot-swappable switches. Connect over USB-C, Bluetooth or the 2.4GHz receiver and switch between devices instantly.",
+    "features": [
+      "Hot-swappable 5-pin switches",
+      "Tri-mode: USB-C, Bluetooth, 2.4GHz",
+      "Gasket mount with sound-dampening foam",
+      "4,000mAh battery, up to 200 hours"
+    ],
+    "specifications": {
+      "Layout": "75% (82 keys)",
+      "Switches": "Linear, pre-lubed",
+      "Connectivity": "USB-C / BT 5.1 / 2.4GHz",
+      "Battery": "4,000mAh",
+      "Keycaps": "PBT double-shot"
+    },
+    "tags": [
+      "keyboard",
+      "mechanical",
+      "wireless"
+    ],
+    "image": "/images/products/keyforge-75.svg",
+    "images": [
+      "/images/products/keyforge-75.svg"
+    ],
+    "isFeatured": false,
+    "isHotDeal": false,
+    "warrantyMonths": 12,
+    "createdAt": "2026-04-25"
+  },
+  {
+    "id": "prod_010",
+    "slug": "glide-m3",
+    "sku": "GLI-ACC-0010",
+    "name": "Glide M3 Ergonomic Wireless Mouse",
+    "brand": "Glide",
+    "category": "Accessories",
+    "price": 1890,
+    "originalPrice": 2290,
+    "discountPercent": 17,
+    "currency": "BDT",
+    "rating": 4.4,
+    "reviewCount": 1963,
+    "stock": 210,
+    "inStock": true,
+    "shortDescription": "Quiet-click ergonomic mouse with 4000 DPI and dual connectivity.",
+    "description": "A comfortable, quiet mouse for all-day use. Pair with up to two devices over Bluetooth or the USB receiver and enjoy up to 12 months on a single AA battery.",
+    "features": [
+      "Silent-click buttons",
+      "Adjustable 800 / 1600 / 4000 DPI",
+      "Bluetooth and 2.4GHz dual mode",
+      "Up to 12 months battery life"
+    ],
+    "specifications": {
+      "Sensor": "Optical 4000 DPI",
+      "Connectivity": "Bluetooth 5.0 / 2.4GHz",
+      "Battery": "1x AA",
+      "Buttons": "6",
+      "Weight": "92 g"
+    },
+    "tags": [
+      "mouse",
+      "wireless",
+      "ergonomic"
+    ],
+    "image": "/images/products/glide-m3.svg",
+    "images": [
+      "/images/products/glide-m3.svg"
+    ],
+    "isFeatured": false,
+    "isHotDeal": true,
+    "warrantyMonths": 12,
+    "createdAt": "2026-01-19"
+  },
+  {
+    "id": "prod_011",
+    "slug": "viewpro-27-qhd",
+    "sku": "VIE-MON-0011",
+    "name": "ViewPro 27\" QHD 165Hz IPS Monitor",
+    "brand": "ViewPro",
+    "category": "Monitors",
+    "price": 28990,
+    "originalPrice": 32990,
+    "discountPercent": 12,
+    "currency": "BDT",
+    "rating": 4.6,
+    "reviewCount": 421,
+    "stock": 22,
+    "inStock": true,
+    "shortDescription": "27-inch QHD IPS monitor with 165Hz refresh rate and 1ms response.",
+    "description": "A sharp 2560 x 1440 IPS panel with 99% sRGB coverage, 165Hz refresh and 1ms response. An adjustable stand and thin bezels make it equally good for work and play.",
+    "features": [
+      "27-inch QHD IPS, 99% sRGB",
+      "165Hz refresh rate, 1ms MPRT",
+      "Adaptive-Sync compatible",
+      "Height, tilt and swivel adjustable"
+    ],
+    "specifications": {
+      "Panel": "27\" IPS, 2560 x 1440",
+      "Refresh rate": "165Hz",
+      "Response time": "1ms MPRT",
+      "Ports": "2x HDMI 2.0, 1x DisplayPort 1.4",
+      "Brightness": "350 nits"
+    },
+    "tags": [
+      "monitor",
+      "qhd",
+      "165hz"
+    ],
+    "image": "/images/products/viewpro-27-qhd.svg",
+    "images": [
+      "/images/products/viewpro-27-qhd.svg"
+    ],
+    "isFeatured": true,
+    "isHotDeal": false,
+    "warrantyMonths": 36,
+    "createdAt": "2026-03-05"
+  },
+  {
+    "id": "prod_012",
+    "slug": "linkra-ax3000",
+    "sku": "LIN-NET-0012",
+    "name": "Linkra AX3000 Wi-Fi 6 Dual-Band Router",
+    "brand": "Linkra",
+    "category": "Networking",
+    "price": 6490,
+    "originalPrice": null,
+    "discountPercent": 0,
+    "currency": "BDT",
+    "rating": 4.5,
+    "reviewCount": 758,
+    "stock": 54,
+    "inStock": true,
+    "shortDescription": "Wi-Fi 6 router with 3000 Mbps speeds and whole-home coverage.",
+    "description": "Stream, game and work on many devices at once with Wi-Fi 6 speeds up to 3000 Mbps. Four high-gain antennas and beamforming deliver strong coverage across the home.",
+    "features": [
+      "Wi-Fi 6 (802.11ax), up to 3000 Mbps",
+      "4 high-gain antennas with beamforming",
+      "Gigabit WAN and 4 Gigabit LAN ports",
+      "WPA3 security and parental controls"
+    ],
+    "specifications": {
+      "Standard": "Wi-Fi 6 (AX3000)",
+      "Bands": "Dual-band 2.4GHz + 5GHz",
+      "Ports": "1x WAN + 4x LAN (Gigabit)",
+      "Coverage": "Up to 3,000 sq ft",
+      "Security": "WPA3"
+    },
+    "tags": [
+      "router",
+      "wifi 6",
+      "networking"
+    ],
+    "image": "/images/products/linkra-ax3000.svg",
+    "images": [
+      "/images/products/linkra-ax3000.svg"
+    ],
+    "isFeatured": false,
+    "isHotDeal": false,
+    "warrantyMonths": 24,
+    "createdAt": "2026-02-27"
+  },
+  {
+    "id": "prod_013",
+    "slug": "chargenest-65w",
+    "sku": "CHA-ACC-0013",
+    "name": "ChargeNest 65W GaN Fast Charger",
+    "brand": "ChargeNest",
+    "category": "Accessories",
+    "price": 2790,
+    "originalPrice": 3290,
+    "discountPercent": 15,
+    "currency": "BDT",
+    "rating": 4.7,
+    "reviewCount": 1536,
+    "stock": 180,
+    "inStock": true,
+    "shortDescription": "Pocket-size 65W GaN charger for laptop, tablet and phone.",
+    "description": "A compact GaN charger that powers a laptop at full speed and still has room for your phone. Intelligent power sharing and built-in safety protections keep every device safe.",
+    "features": [
+      "65W USB-C Power Delivery 3.0",
+      "Compact GaN technology",
+      "Charges phone, tablet and laptop",
+      "Over-heat and over-current protection"
+    ],
+    "specifications": {
+      "Output": "65W max (USB-C)",
+      "Input": "100-240V AC",
+      "Plug": "Type C / Type G compatible",
+      "Protocols": "PD 3.0, PPS, QC 4+",
+      "Size": "58 x 32 x 30 mm"
+    },
+    "tags": [
+      "charger",
+      "gan",
+      "usb-c"
+    ],
+    "image": "/images/products/chargenest-65w.svg",
+    "images": [
+      "/images/products/chargenest-65w.svg"
+    ],
+    "isFeatured": false,
+    "isHotDeal": true,
+    "warrantyMonths": 12,
+    "createdAt": "2026-05-16"
+  },
+  {
+    "id": "prod_014",
+    "slug": "lenzo-action-4k",
+    "sku": "LEN-CAM-0014",
+    "name": "Lenzo Action 4K Waterproof Action Camera",
+    "brand": "Lenzo",
+    "category": "Cameras",
+    "price": 14990,
+    "originalPrice": 17990,
+    "discountPercent": 17,
+    "currency": "BDT",
+    "rating": 4.4,
+    "reviewCount": 392,
+    "stock": 31,
+    "inStock": true,
+    "shortDescription": "4K/60fps action camera with stabilization and 10m waterproofing.",
+    "description": "Capture smooth 4K/60fps video with electronic stabilization in any condition. The camera is waterproof to 10m without a case and includes a front status screen for easy framing.",
+    "features": [
+      "4K/60fps video, 20MP photos",
+      "Electronic image stabilization",
+      "Waterproof to 10m without case",
+      "Dual screens for easy framing"
+    ],
+    "specifications": {
+      "Video": "4K 60fps / 2.7K 120fps",
+      "Photo": "20MP",
+      "Water resistance": "10m",
+      "Battery": "1,720mAh",
+      "Storage": "microSD up to 512GB"
+    },
+    "tags": [
+      "action camera",
+      "4k",
+      "waterproof"
+    ],
+    "image": "/images/products/lenzo-action-4k.svg",
+    "images": [
+      "/images/products/lenzo-action-4k.svg"
+    ],
+    "isFeatured": false,
+    "isHotDeal": true,
+    "warrantyMonths": 12,
+    "createdAt": "2026-04-03"
+  },
+  {
+    "id": "prod_015",
+    "slug": "vaultix-ssd-1tb",
+    "sku": "VAU-STO-0015",
+    "name": "Vaultix 1TB NVMe Portable SSD",
+    "brand": "Vaultix",
+    "category": "Storage",
+    "price": 9990,
+    "originalPrice": null,
+    "discountPercent": 0,
+    "currency": "BDT",
+    "rating": 4.8,
+    "reviewCount": 1107,
+    "stock": 95,
+    "inStock": true,
+    "shortDescription": "Pocket-size portable SSD with read speeds up to 1,050 MB/s.",
+    "description": "Move large files in seconds with read speeds up to 1,050 MB/s over USB 3.2 Gen 2. The shock-resistant aluminium body protects your data on the go.",
+    "features": [
+      "Up to 1,050 MB/s read / 1,000 MB/s write",
+      "USB 3.2 Gen 2 Type-C",
+      "Shock resistant up to 2 meters",
+      "Works with PC, Mac, Android and consoles"
+    ],
+    "specifications": {
+      "Capacity": "1TB",
+      "Interface": "USB 3.2 Gen 2 (10Gbps)",
+      "Read speed": "Up to 1,050 MB/s",
+      "Write speed": "Up to 1,000 MB/s",
+      "Weight": "52 g"
+    },
+    "tags": [
+      "ssd",
+      "portable",
+      "storage"
+    ],
+    "image": "/images/products/vaultix-ssd-1tb.svg",
+    "images": [
+      "/images/products/vaultix-ssd-1tb.svg"
+    ],
+    "isFeatured": true,
+    "isHotDeal": false,
+    "warrantyMonths": 36,
+    "createdAt": "2026-06-24"
+  }
+]

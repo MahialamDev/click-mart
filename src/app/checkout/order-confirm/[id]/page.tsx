@@ -19,6 +19,7 @@ export default function ConfirmOrderThanksPage() {
 
   // URL route param extract
   const orderId = typeof params.id === 'string' ? params.id : 'N/A';
+  const orderIds = orderId.split(',').filter(Boolean);
 
   const handleCopyOrderId = async () => {
     try {
@@ -45,7 +46,9 @@ export default function ConfirmOrderThanksPage() {
             Thank You for Your Order!
           </h1>
           <p className="text-xs sm:text-sm text-base-content/70 max-w-md mx-auto">
-            Your order has been successfully placed and is now being processed by our team.
+            {orderIds.length > 1
+              ? 'Your store orders have been successfully placed and are being processed.'
+              : 'Your order has been successfully placed and is now being processed by the store.'}
           </p>
         </div>
 
@@ -53,9 +56,11 @@ export default function ConfirmOrderThanksPage() {
         <div className="bg-base-200/80 border border-base-300 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 max-w-lg mx-auto">
           <div className="text-left space-y-0.5">
             <span className="text-[10px] uppercase font-bold text-base-content/60 tracking-wider">
-              Order Reference ID
+              {orderIds.length > 1 ? 'Order Reference IDs' : 'Order Reference ID'}
             </span>
-            <p className="text-lg font-black text-base-content font-mono">{orderId}</p>
+            <p className="break-all text-lg font-black text-base-content font-mono">
+              {orderIds.join(', ')}
+            </p>
           </div>
 
           <button
@@ -100,10 +105,10 @@ export default function ConfirmOrderThanksPage() {
           </Link>
 
           <Link
-            href="/dashboard"
+            href="/products"
             className="btn btn-primary text-primary-content w-full sm:w-1/2 rounded-xl text-xs font-bold gap-2 uppercase tracking-wider"
           >
-            Back to Dashboard <ArrowRight className="w-4 h-4" />
+            Continue Shopping <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 

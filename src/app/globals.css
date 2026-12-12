@@ -58,6 +58,44 @@
   --radius-box: 0.5rem;
 }
 
+@keyframes hero-content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-image-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-0.4rem);
+  }
+}
+
+.hero-content-enter {
+  animation: hero-content-enter 450ms ease-out both;
+}
+
+.hero-image-float {
+  animation: hero-image-float 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-content-enter,
+  .hero-image-float {
+    animation: none;
+  }
+}
+
 @plugin "daisyui/theme" {
   name: "dark";
   prefersdark: true;

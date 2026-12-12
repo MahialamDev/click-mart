@@ -1,5 +1,7 @@
 import React from 'react';
-import { Star } from 'lucide-react';
+import Link from 'next/link';
+import { BadgeCheck, Star } from 'lucide-react';
+import type { ProductStore } from '@/types/store';
 
 interface ProductInfoProps {
   title: string;
@@ -11,6 +13,7 @@ interface ProductInfoProps {
   stock: number;
   price: number;
   originalPrice?: number | null;
+  store?: ProductStore | null;
 }
 
 const ProductInfo = ({
@@ -23,6 +26,7 @@ const ProductInfo = ({
   stock,
   price,
   originalPrice,
+  store,
 }: ProductInfoProps) => {
   return (
     <div className="space-y-6">
@@ -37,6 +41,16 @@ const ProductInfo = ({
         <h1 className="text-2xl sm:text-3xl font-extrabold text-base-content leading-snug">
           {title}
         </h1>
+        {store?.status === 'APPROVED' && (
+          <Link
+            href={`/store/${store.slug}`}
+            className="badge badge-primary badge-outline mt-3 gap-1"
+            aria-label={`Visit ${store.name} store`}
+          >
+            <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+            {store.name}
+          </Link>
+        )}
       </div>
 
       {/* Ratings and Stock */}

@@ -17,9 +17,20 @@ import {
 } from 'lucide-react';
 import axiosInstance from '@/Hooks/axiosInstance';
 import { toast } from 'react-hot-toast';
+import { CART_UPDATED_EVENT, notifyCartUpdated } from '@/lib/cart-events';
+import {
+  fetchGuestCartProducts,
+  readGuestCart,
+  removeGuestCartItem,
+  updateGuestCartItem,
+} from '@/lib/guest-cart';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/redux/store';
 
 interface CartItem {
   id: string;
+  source: 'account' | 'device';
+  cartItemId: string | null;
   productId: string;
   title: string;
   price: number;
@@ -28,6 +39,9 @@ interface CartItem {
   quantity: number;
   sku: string;
   color?: string;
+  storeId: string | null;
+  stock: number;
+  available: boolean;
 }
 
 interface ApiCartItem {
@@ -41,6 +55,8 @@ interface ApiCartItem {
     price: number;
     originalPrice: number | null;
     sku: string;
+    storeId: string | null;
+    stock: number;
 
     images: {
       url: string;
@@ -51,6 +67,8 @@ interface ApiCartItem {
 
 
 export default function CartPage() {
+  const userId = useSelector((state: RootState) => state.auth.user?.id);
+  const authLoading = useSelector((state: RootState) => state.auth.loading);
   const [deliveryZone, setDeliveryZone] = useState<'inside' | 'outside'>('inside');
   const [coupon, setCoupon] = useState('');
   const [ discount, setDiscount] = useState(0);
@@ -63,20 +81,38 @@ export default function CartPage() {
   const [removingItemId, setRemovingItemId] = useState<string | null>(null);
 
   useEffect(() => {
+    const reload = () => setReloadCount((count) => count + 1);
+    window.addEventListener(CART_UPDATED_EVENT, reload);
+    window.addEventListener('storage', reload);
+    return () => {
+      window.removeEventListener(CART_UPDATED_EVENT, reload);
+      window.removeEventListener('storage', reload);
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
 
     const getCart = async () => {
       try {
         setLoading(true);
         setLoadError(false);
-        const response = await axiosInstance.get("/cart");
-        if (!response.data?.success) {
-          throw new Error(response.data?.message || "Unable to load cart.");
+        const deviceLines = readGuestCart();
+        const [deviceProducts, accountResponse] = await Promise.all([
+          fetchGuestCartProducts(deviceLines),
+          userId
+            ? axiosInstance.get("/cart")
+            : Promise.resolve({ data: { success: true, data: { items: [] } } }),
+        ]);
+        if (!accountResponse.data?.success) {
+          throw new Error(accountResponse.data?.message || "Unable to load account cart.");
         }
 
-        const items: ApiCartItem[] = response.data.data?.items || [];
-        const formattedItems: CartItem[] = items.map((item) => ({
-          id: item.id,
+        const accountItems: ApiCartItem[] = accountResponse.data.data?.items || [];
+        const formattedAccountItems: CartItem[] = accountItems.map((item) => ({
+          id: `account:${item.id}`,
+          source: 'account',
+          cartItemId: item.id,
           productId: item.product.id,
           title: item.product.title,
           price: item.product.price,
@@ -85,11 +121,36 @@ export default function CartPage() {
           quantity: item.quantity,
           sku: item.product.sku,
           color: item.color || undefined,
+          storeId: item.product.storeId,
+          stock: item.product.stock,
+          available: item.product.stock > 0,
         }));
+        const deviceProductMap = new Map(
+          deviceProducts.map((product) => [product.id, product]),
+        );
+        const formattedDeviceItems: CartItem[] = deviceLines.map((item) => {
+          const product = deviceProductMap.get(item.productId);
+          return {
+            id: `device:${item.productId}`,
+            source: 'device',
+            cartItemId: null,
+            productId: item.productId,
+            title: product?.title || 'Product no longer available',
+            price: product?.price ?? 0,
+            originalPrice: product?.originalPrice ?? null,
+            image: product?.images[0]?.url || null,
+            quantity: item.quantity,
+            sku: product?.sku || '',
+            color: item.color || undefined,
+            storeId: product?.storeId ?? null,
+            stock: product?.stock ?? 0,
+            available: Boolean(product && product.stock > 0),
+          };
+        });
 
-        if (active) setCartItems(formattedItems);
+        if (active) setCartItems([...formattedAccountItems, ...formattedDeviceItems]);
       } catch (error) {
-        console.error("Failed to fetch cart:", error);
+        console.error("Failed to load account and device carts:", error);
         if (active) {
           setLoadError(true);
           setCartItems([]);
@@ -99,11 +160,14 @@ export default function CartPage() {
       }
     };
 
+    if (authLoading) return () => {
+      active = false;
+    };
     void getCart();
     return () => {
       active = false;
     };
-  }, [reloadCount]);
+  }, [authLoading, reloadCount, userId]);
   // Delivery Charges (BDT)
   const deliveryCharge = deliveryZone === 'inside' ? 70 : 130;
 
@@ -115,18 +179,30 @@ export default function CartPage() {
     const quantity =
       type === 'inc' ? item.quantity + 1 : Math.max(1, item.quantity - 1);
     if (quantity === item.quantity) return;
+    if (!item.available || quantity > item.stock) {
+      toast.error("Requested quantity exceeds available stock.");
+      return;
+    }
 
     setUpdatingItemId(id);
     try {
-      const response = await axiosInstance.patch("/cart", { id, quantity });
-      if (!response.data?.success) {
-        throw new Error(response.data?.message || "Unable to update quantity.");
+      if (item.source === 'device') {
+        updateGuestCartItem(item.productId, quantity, item.stock);
+      } else {
+        const response = await axiosInstance.patch("/cart", {
+          id: item.cartItemId,
+          quantity,
+        });
+        if (!response.data?.success) {
+          throw new Error(response.data?.message || "Unable to update quantity.");
+        }
       }
       setCartItems((currentItems) =>
         currentItems.map((cartItem) =>
           cartItem.id === id ? { ...cartItem, quantity } : cartItem,
         ),
       );
+      notifyCartUpdated();
     } catch (error) {
       console.error("Failed to update cart quantity:", error);
       toast.error("Unable to update quantity.");
@@ -140,15 +216,55 @@ export default function CartPage() {
     if (updatingItemId || removingItemId) return;
     setRemovingItemId(id);
     try {
-      const response = await axiosInstance.delete(`/cart?id=${encodeURIComponent(id)}`);
-      if (!response.data?.success) {
-        throw new Error(response.data?.message || "Unable to remove item.");
+      if (id.startsWith('device:')) {
+        removeGuestCartItem(id.slice('device:'.length));
+      } else {
+        const item = cartItems.find((cartItem) => cartItem.id === id);
+        if (!item?.cartItemId) throw new Error("Cart item not found.");
+        const response = await axiosInstance.delete(
+          `/cart?id=${encodeURIComponent(item.cartItemId)}`,
+        );
+        if (!response.data?.success) {
+          throw new Error(response.data?.message || "Unable to remove item.");
+        }
       }
       setCartItems((currentItems) =>
         currentItems.filter((cartItem) => cartItem.id !== id),
       );
+      notifyCartUpdated();
     } catch (error) {
-      console.error("Failed to remove cart item:", error);
+      console.error(
+        "Failed to remove cart item:",
+        error instanceof Error ? error.message : "Unknown error.",
+      );
+
+      try {
+        const verification = await axiosInstance.get<{
+          success: boolean;
+          data?: { items: ApiCartItem[] };
+        }>("/cart");
+        const currentItems = verification.data.data?.items;
+        const item = cartItems.find((cartItem) => cartItem.id === id);
+
+        if (
+          item?.source === 'account' &&
+          verification.data.success &&
+          Array.isArray(currentItems) &&
+          !currentItems.some((cartItem) => cartItem.id === item.cartItemId)
+        ) {
+          setCartItems((items) => items.filter((item) => item.id !== id));
+          notifyCartUpdated();
+          return;
+        }
+      } catch (verificationError) {
+        console.error(
+          "Could not verify cart item removal:",
+          verificationError instanceof Error
+            ? verificationError.message
+            : "Unknown error.",
+        );
+      }
+
       toast.error("Unable to remove item from cart.");
     } finally {
       setRemovingItemId(null);
@@ -157,6 +273,7 @@ export default function CartPage() {
 
   // Calculations
   const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const totalQuantity = cartItems.reduce((total, item) => total + item.quantity, 0);
   const totalSavings = cartItems.reduce(
     (acc, item) =>
       acc + Math.max(0, (item.originalPrice ?? item.price) - item.price) * item.quantity,
@@ -225,7 +342,7 @@ if (loadError) {
         <div className="flex items-center justify-between border-b border-base-300 pb-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-black">Shopping Cart</h1>
-            <p className="text-xs text-base-content/70 mt-1">You have <span className="text-base-content font-bold">{cartItems.length} items</span> in your cart</p>
+            <p className="text-xs text-base-content/70 mt-1">You have <span className="text-base-content font-bold">{totalQuantity} items</span> in your cart</p>
           </div>
           <Link href="/products" className="text-xs font-bold text-base-content hover:underline flex items-center gap-1">
             Continue Shopping <ArrowRight className="w-3.5 h-3.5" />
@@ -264,8 +381,16 @@ if (loadError) {
                     <Image src={item.image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80'} alt={item.title} fill className="object-contain p-2" />
                   </div>
                   <div className="space-y-1">
+                    <div className="flex flex-wrap gap-1">
+                      {item.source === 'device' && (
+                        <span className="badge badge-sm badge-outline">Saved on this device</span>
+                      )}
+                      {!item.available && (
+                        <span className="badge badge-sm badge-error">Unavailable</span>
+                      )}
+                    </div>
                     <h4 className="font-bold text-xs sm:text-sm text-base-content line-clamp-1">{item.title}</h4>
-                    <p className="text-[11px] text-base-content/70">Color: <span className="text-base-content font-medium">{item.color}</span> | SKU: {item.sku}</p>
+                    <p className="text-[11px] text-base-content/70">Color: <span className="text-base-content font-medium">{item.color || 'Default'}</span>{item.sku ? ` | SKU: ${item.sku}` : ''}</p>
                     <div className="flex items-baseline gap-2 pt-0.5">
                       <span className="text-sm font-bold text-base-content">৳{item.price.toLocaleString()}</span>
                       {item.originalPrice != null && item.originalPrice > item.price && (
@@ -281,7 +406,7 @@ if (loadError) {
                     <button 
                       onClick={() => handleQuantity(item.id, 'dec')} 
                       className="p-1.5 hover:text-base-content text-base-content/70 transition-colors"
-                      disabled={Boolean(updatingItemId || removingItemId)}
+                      disabled={Boolean(updatingItemId || removingItemId) || !item.available}
                       aria-label={`Decrease quantity of ${item.title}`}
                     >
                       <Minus className="w-3.5 h-3.5" />
@@ -290,7 +415,7 @@ if (loadError) {
                     <button 
                       onClick={() => handleQuantity(item.id, 'inc')} 
                       className="p-1.5 hover:text-base-content text-base-content/70 transition-colors"
-                      disabled={Boolean(updatingItemId || removingItemId)}
+                      disabled={Boolean(updatingItemId || removingItemId) || !item.available || item.quantity >= item.stock}
                       aria-label={`Increase quantity of ${item.title}`}
                     >
                       <Plus className="w-3.5 h-3.5" />

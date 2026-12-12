@@ -22,79 +22,79 @@ interface NavigatorWithUAData extends Navigator {
 }
 
 async function detectDevice(): Promise<DeviceInfo> {
-    const navigatorWithUA = navigator as NavigatorWithUAData;
-    const ua = navigator.userAgent;
-    const uaData = navigatorWithUA.userAgentData;
+  const navigatorWithUA = navigator as NavigatorWithUAData;
+  const ua = navigator.userAgent;
+  const uaData = navigatorWithUA.userAgentData;
 
-    // -------------------------
-    // 1. Operating System Detection
-    // -------------------------
-    let os = "Unknown OS";
-    if (/Android/i.test(ua)) os = "Android";
-    else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
-    else if (/Windows/i.test(ua)) os = "Windows";
-    else if (/Macintosh|Mac OS X/i.test(ua)) os = "macOS";
-    else if (/Linux/i.test(ua)) os = "Linux";
-    else if (/CrOS/i.test(ua)) os = "ChromeOS";
+  // -------------------------
+  // 1. Operating System Detection
+  // -------------------------
+  let os = "Unknown OS";
+  if (/Android/i.test(ua)) os = "Android";
+  else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+  else if (/Windows/i.test(ua)) os = "Windows";
+  else if (/Macintosh|Mac OS X/i.test(ua)) os = "macOS";
+  else if (/Linux/i.test(ua)) os = "Linux";
+  else if (/CrOS/i.test(ua)) os = "ChromeOS";
 
-    // -------------------------
-    // 2. Browser Detection (Order matters!)
-    // -------------------------
-    let browser = "Unknown Browser";
-    if (/Edg/i.test(ua)) browser = "Microsoft Edge";
-    else if (/OPR|Opera/i.test(ua)) browser = "Opera";
-    else if (/Chrome/i.test(ua)) browser = "Google Chrome";
-    else if (/Firefox/i.test(ua)) browser = "Mozilla Firefox";
-    else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = "Safari";
+  // -------------------------
+  // 2. Browser Detection (Order matters!)
+  // -------------------------
+  let browser = "Unknown Browser";
+  if (/Edg/i.test(ua)) browser = "Microsoft Edge";
+  else if (/OPR|Opera/i.test(ua)) browser = "Opera";
+  else if (/Chrome/i.test(ua)) browser = "Google Chrome";
+  else if (/Firefox/i.test(ua)) browser = "Mozilla Firefox";
+  else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = "Safari";
 
-    // -------------------------
-    // 3. Device Model Detection
-    // -------------------------
-    let model = "Desktop / Generic Device";
+  // -------------------------
+  // 3. Device Model Detection
+  // -------------------------
+  let model = "Desktop / Generic Device";
 
-    if (uaData && typeof uaData.getHighEntropyValues === "function") {
-      try {
-        const data = await uaData.getHighEntropyValues(["model", "platform"]);
-        if (data.model) {
-          model = data.model;
-        }
-      } catch (error) {
-        console.warn("Detailed device information is unavailable:", error);
-      }
-    }
-
-    // Android UA Regex Fallback
-    if (model === "Desktop / Generic Device" && /Android/i.test(ua)) {
-      const match = ua.match(/Android[^;]*;\s*(?:[a-zA-Z-]+;\s*)?([^;)]+)/);
-      if (match?.[1]) {
-        model = match[1].trim();
-      }
-    } else if (/iPhone/i.test(ua)) {
-      model = "Apple iPhone";
-    } else if (/iPad/i.test(ua)) {
-      model = "Apple iPad";
-    }
-
-    // -------------------------
-    // 4. IP Address Detection
-    // -------------------------
-    let ip = "Unavailable";
+  if (uaData && typeof uaData.getHighEntropyValues === "function") {
     try {
-      const response = await fetch("/api/device-info");
-      if (!response.ok) {
-        throw new Error(`Device information request failed with status ${response.status}`);
+      const data = await uaData.getHighEntropyValues(["model", "platform"]);
+      if (data.model) {
+        model = data.model;
       }
-      const data = await response.json();
-      if (!data.success || typeof data.data?.ip !== "string") {
-        throw new Error(data.message || "Device information response was invalid.");
-      }
-      ip = data.data.ip || "Unavailable";
     } catch (error) {
-      console.error("Failed to fetch device information:", error);
-      ip = "Fetch Failed";
+      console.warn("Detailed device information is unavailable:", error);
     }
+  }
 
-    return { model, os, browser, ip };
+  // Android UA Regex Fallback
+  if (model === "Desktop / Generic Device" && /Android/i.test(ua)) {
+    const match = ua.match(/Android[^;]*;\s*(?:[a-zA-Z-]+;\s*)?([^;)]+)/);
+    if (match?.[1]) {
+      model = match[1].trim();
+    }
+  } else if (/iPhone/i.test(ua)) {
+    model = "Apple iPhone";
+  } else if (/iPad/i.test(ua)) {
+    model = "Apple iPad";
+  }
+
+  // -------------------------
+  // 4. IP Address Detection
+  // -------------------------
+  let ip = "Unavailable";
+  try {
+    const response = await fetch("/api/device-info");
+    if (!response.ok) {
+      throw new Error(`Device information request failed with status ${response.status}`);
+    }
+    const data = await response.json();
+    if (!data.success || typeof data.data?.ip !== "string") {
+      throw new Error(data.message || "Device information response was invalid.");
+    }
+    ip = data.data.ip || "Unavailable";
+  } catch (error) {
+    console.error("Failed to fetch device information:", error);
+    ip = "Fetch Failed";
+  }
+
+  return { model, os, browser, ip };
 }
 
 const unavailableDevice: DeviceInfo = {
@@ -103,6 +103,11 @@ const unavailableDevice: DeviceInfo = {
   browser: "Unavailable",
   ip: "Unavailable",
 };
+
+const specRowClass =
+  "flex items-center gap-3 rounded-2xl border border-base-300 bg-base-200 p-3 sm:gap-3.5 sm:p-3.5";
+const specLabelClass =
+  "text-xs font-medium uppercase tracking-wider text-base-content/50";
 
 export default function DeviceInfo() {
   const [device, setDevice] = useState<DeviceInfo>({
@@ -126,7 +131,7 @@ export default function DeviceInfo() {
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
     let active = true;
@@ -153,10 +158,10 @@ export default function DeviceInfo() {
   }, []);
 
   return (
-    <div className="max-w-md w-full mx-auto p-6 bg-base-100 border border-base-300 rounded-3xl shadow-xl space-y-6">
+    <div className="w-full space-y-4 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-xl sm:space-y-6 sm:rounded-3xl sm:p-6">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-base-300">
-        <div>
+      <div className="flex items-center justify-between gap-3 border-b border-base-300 pb-3 sm:pb-4">
+        <div className="min-w-0">
           <h3 className="text-lg font-bold text-base-content">Device Information</h3>
           <p className="text-xs text-base-content/60">Real-time system diagnostics</p>
         </div>
@@ -164,10 +169,11 @@ export default function DeviceInfo() {
           type="button"
           onClick={refreshDevice}
           disabled={loading}
-          className="p-2 text-base-content/50 hover:text-base-content hover:bg-base-200 rounded-xl transition-all disabled:opacity-50"
+          className="shrink-0 rounded-xl p-2 text-base-content/50 transition-all hover:bg-base-200 hover:text-base-content disabled:opacity-50"
           title="Refresh Info"
+          aria-label="Refresh device information"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
       {loadError && (
@@ -177,63 +183,63 @@ export default function DeviceInfo() {
       )}
 
       {/* Grid Specs */}
-      <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4">
         {/* Device Model */}
-        <div className="flex items-center gap-3.5 p-3.5 bg-base-200 rounded-2xl border border-base-300">
-          <div className="p-2.5 bg-primary/10 text-base-content rounded-xl">
-            <Laptop className="w-5 h-5" />
+        <div className={specRowClass}>
+          <div className="shrink-0 rounded-xl bg-primary/10 p-2.5 text-base-content">
+            <Laptop className="h-5 w-5" />
           </div>
-          <div>
-            <p className="text-xs text-base-content/50 font-medium uppercase tracking-wider">Device Model</p>
+          <div className="min-w-0">
+            <p className={specLabelClass}>Device Model</p>
             {loading ? (
-              <div className="h-4 w-28 bg-base-300 rounded animate-pulse mt-1" />
+              <div className="mt-1 h-4 w-28 animate-pulse rounded bg-base-300" />
             ) : (
-              <p className="text-sm font-semibold text-base-content">{device.model}</p>
+              <p className="break-words text-sm font-semibold text-base-content">{device.model}</p>
             )}
           </div>
         </div>
 
         {/* Operating System */}
-        <div className="flex items-center gap-3.5 p-3.5 bg-base-200 rounded-2xl border border-base-300">
-          <div className="p-2.5 bg-info/10 text-info rounded-xl">
-            <Cpu className="w-5 h-5" />
+        <div className={specRowClass}>
+          <div className="shrink-0 rounded-xl bg-info/10 p-2.5 text-info">
+            <Cpu className="h-5 w-5" />
           </div>
-          <div>
-            <p className="text-xs text-base-content/50 font-medium uppercase tracking-wider">Operating System</p>
+          <div className="min-w-0">
+            <p className={specLabelClass}>Operating System</p>
             {loading ? (
-              <div className="h-4 w-24 bg-base-300 rounded animate-pulse mt-1" />
+              <div className="mt-1 h-4 w-24 animate-pulse rounded bg-base-300" />
             ) : (
-              <p className="text-sm font-semibold text-base-content">{device.os}</p>
+              <p className="break-words text-sm font-semibold text-base-content">{device.os}</p>
             )}
           </div>
         </div>
 
         {/* Browser */}
-        <div className="flex items-center gap-3.5 p-3.5 bg-base-200 rounded-2xl border border-base-300">
-          <div className="p-2.5 bg-success/10 text-success rounded-xl">
-            <Globe className="w-5 h-5" />
+        <div className={specRowClass}>
+          <div className="shrink-0 rounded-xl bg-success/10 p-2.5 text-success">
+            <Globe className="h-5 w-5" />
           </div>
-          <div>
-            <p className="text-xs text-base-content/50 font-medium uppercase tracking-wider">Web Browser</p>
+          <div className="min-w-0">
+            <p className={specLabelClass}>Web Browser</p>
             {loading ? (
-              <div className="h-4 w-32 bg-base-300 rounded animate-pulse mt-1" />
+              <div className="mt-1 h-4 w-32 animate-pulse rounded bg-base-300" />
             ) : (
-              <p className="text-sm font-semibold text-base-content">{device.browser}</p>
+              <p className="break-words text-sm font-semibold text-base-content">{device.browser}</p>
             )}
           </div>
         </div>
 
         {/* IP Address */}
-        <div className="flex items-center gap-3.5 p-3.5 bg-base-200 rounded-2xl border border-base-300">
-          <div className="p-2.5 bg-warning/10 text-warning rounded-xl">
-            <Network className="w-5 h-5" />
+        <div className={specRowClass}>
+          <div className="shrink-0 rounded-xl bg-warning/10 p-2.5 text-warning">
+            <Network className="h-5 w-5" />
           </div>
-          <div>
-            <p className="text-xs text-base-content/50 font-medium uppercase tracking-wider">IP Address</p>
+          <div className="min-w-0">
+            <p className={specLabelClass}>IP Address</p>
             {loading ? (
-              <div className="h-4 w-28 bg-base-300 rounded animate-pulse mt-1" />
+              <div className="mt-1 h-4 w-28 animate-pulse rounded bg-base-300" />
             ) : (
-              <p className="text-sm font-semibold font-mono text-base-content">{device.ip}</p>
+              <p className="break-all font-mono text-sm font-semibold text-base-content">{device.ip}</p>
             )}
           </div>
         </div>

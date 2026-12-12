@@ -1,3 +1,5 @@
+import type { ProductStore } from "@/types/store";
+
 export interface Category {
   id: string;
   name: string;
@@ -42,16 +44,37 @@ export interface AddedBy {
   email: string;
 }
 
+export interface ReviewUser {
+  id: string;
+  name: string;
+  imageUrl: string | null;
+  role: string;
+}
+
+export interface ReviewReply {
+  id: string;
+  comment: string;
+  reviewId: string;
+  userId: string;
+  isAdminReply: boolean;
+  isStoreReply: boolean;
+  createdAt: string;
+  updatedAt: string;
+  user: ReviewUser;
+}
+
 export interface Review {
   id: string;
-  user?: string | { name: string | null; imageUrl: string | null } | null;
-  userName?: string;
-  avatar?: string;
   rating: number;
-  date?: string;
-  createdAt?: string;
   comment: string;
-  likes?: number;
+  likes: number;
+  userId: string | null;
+  productId: string;
+  isVerifiedPurchase: boolean;
+  createdAt: string;
+  updatedAt: string;
+  user: ReviewUser;
+  replies: ReviewReply[];
 }
 
 export interface Product {
@@ -87,5 +110,7 @@ export interface Product {
   colors: ProductColor[];
   features: ProductFeature[];
   addedBy: AddedBy;
+  storeId?: string | null;
+  store?: ProductStore | null;
   reviews?: Review[];
 }

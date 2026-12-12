@@ -4,8 +4,8 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider      = "prisma-client"
+  output        = "../src/generated/prisma"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
@@ -15,93 +15,173 @@ datasource db {
 
 enum Role {
   USER
+  SELLER
   ADMIN
 }
 
-model User {
-  id        String     @id @default(cuid())
-  name      String
-  email     String     @unique
-  password  String?
-  phone     String?
-  role      Role       @default(USER)
-  createdAt DateTime   @default(now())
-  imageUrl  String? // Optional field for profile image URL
-  updatedAt DateTime   @updatedAt
-  addresses Address[]
-  reviews   Reviews[]
-  orders    Order[]
-  cart      Cart?
-  wishlist  Wishlist[]
-  products Product[]
+enum StoreStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
 }
 
+enum CourierProvider {
+  STEADFAST
+  PATHAO
+}
 
+enum CourierEnvironment {
+  SANDBOX
+  LIVE
+}
+
+enum CourierDispatchStatus {
+  NOT_SENT
+  PROCESSING
+  SENT
+  FAILED
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  password      String?
+  phone         String?
+  role          Role          @default(USER)
+  createdAt     DateTime      @default(now())
+  imageUrl      String? // Optional field for profile image URL
+  updatedAt     DateTime      @updatedAt
+  addresses     Address[]
+  reviews       Reviews[]
+  reviewReplies ReviewReply[]
+  orders        Order[]
+  cart          Cart?
+  wishlist      Wishlist[]
+  products      Product[]
+  store         Store?
+}
 
 // product model
 
-
-
-
 model Product {
-  id            String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  title         String
-  slug          String @unique
-  brand         String
-  categoryId    String
-  category      Category @relation(fields: [categoryId], references: [id])
+  title      String
+  slug       String   @unique
+  brand      String
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  storeId String?
+  store   Store?  @relation(fields: [storeId], references: [id], onDelete: SetNull)
 
   costPrice     Float?
   price         Float
   originalPrice Float?
   discount      String?
 
-  rating        Float    @default(0)
-  totalReviews  Int      @default(0)
-  totalSold     Int      @default(0)
-  stock         Int      @default(0)
+  rating       Float @default(0)
+  totalReviews Int   @default(0)
+  totalSold    Int   @default(0)
+  stock        Int   @default(0)
 
-  sku           String   @unique
-  description   String
+  sku         String @unique
+  description String
 
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // কে Product add করেছে
-  addedById     String
-  addedBy       User     @relation(fields: [addedById], references: [id])
+  addedById String
+  addedBy   User   @relation(fields: [addedById], references: [id])
 
-  images        ProductImage[]
-  colors        ProductColor[]
-  features      ProductFeature[]
-  wishlist      Wishlist[]
-  reviews       Reviews[]
-  orderItem     OrderItem[]
-  cartItem      CartItem[]
+  images    ProductImage[]
+  colors    ProductColor[]
+  features  ProductFeature[]
+  wishlist  Wishlist[]
+  reviews   Reviews[]
+  orderItem OrderItem[]
+  cartItem  CartItem[]
+
+  @@index([storeId])
 }
 
 model Category {
-  id        String    @id @default(cuid())
-  name      String    @unique
-  slug      String    @unique
-  image     String?
-  isActive  Boolean   @default(true)
+  id       String  @id @default(cuid())
+  name     String  @unique
+  slug     String  @unique
+  image    String?
+  isActive Boolean @default(true)
 
-  products  Product[]
+  products Product[]
 
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Store {
+  id            String              @id @default(cuid())
+  name          String
+  slug          String              @unique
+  logo          String?
+  banner        String?
+  description   String?
+  phone         String?
+  address       String?
+  status        StoreStatus         @default(PENDING)
+  ownerId       String              @unique
+  owner         User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  products      Product[]
+  orders        Order[]
+  courierConfig StoreCourierConfig?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model StoreCourierConfig {
+  id                         String              @id @default(cuid())
+  storeId                    String?             @unique
+  store                      Store?              @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  steadfastApiKeyEncrypted   String?
+  steadfastSecretKeyEncrypted String?
+  pathaoClientIdEncrypted    String?
+  pathaoClientSecretEncrypted String?
+  pathaoUsernameEncrypted    String?
+  pathaoPasswordEncrypted    String?
+  pathaoStoreIdEncrypted     String?
+  pathaoEnvironment          CourierEnvironment  @default(SANDBOX)
+  createdAt                  DateTime            @default(now())
+  updatedAt                  DateTime            @updatedAt
+}
+
+model SiteSettings {
+  id             String   @id @default("default")
+  siteName       String   @default("ClickMart")
+  siteLogo       String?
+  tagline        String?
+  heroBannerUrl  String?
+  heroTitle      String?
+  heroSubtitle   String?
+  contactEmail   String?
+  contactPhone   String?
+  address        String?
+  facebookUrl    String?
+  whatsappNumber String?
+  updatedAt      DateTime @updatedAt
 }
 
 model ProductImage {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   url       String
   alt       String?
-  sortOrder Int      @default(0)
+  sortOrder Int     @default(0)
 
   productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -109,31 +189,30 @@ model ProductImage {
   @@index([productId])
 }
 
-
 // product color
 model ProductColor {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   name      String
   className String?
 
   productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([productId])
   @@unique([productId, name])
+  @@index([productId])
 }
 
 model Wishlist {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
   userId    String
   productId String
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 
@@ -142,14 +221,13 @@ model Wishlist {
   @@index([productId])
 }
 
-
 model ProductFeature {
-  id        String   @id @default(cuid())
+  id        String @id @default(cuid())
   title     String
-  sortOrder Int      @default(0)
+  sortOrder Int    @default(0)
 
   productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -157,11 +235,10 @@ model ProductFeature {
   @@index([productId])
 }
 
-
 model Address {
-  id         String @id @default(cuid())
+  id         String  @id @default(cuid())
   userId     String
-  user       User @relation(fields: [userId], references: [id])
+  user       User    @relation(fields: [userId], references: [id])
   title      String
   name       String
   phone      String
@@ -171,28 +248,46 @@ model Address {
 }
 
 model Reviews {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  rating    Int
-  comment   String
-  likes     Int      @default(0)
+  rating  Int
+  comment String
+  likes   Int    @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // কে Review দিয়েছে
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
+  userId String?
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   // কোন Product-এ Review দিয়েছে
   productId String
-  product   Product  @relation(fields: [productId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+
+  replies ReviewReply[]
 
   // একজন User একটি Product-এ একবারই Review দিতে পারবে
   @@unique([userId, productId])
+  @@index([productId, createdAt])
 }
 
+model ReviewReply {
+  id           String   @id @default(cuid())
+  comment      String
+  reviewId     String
+  userId       String
+  isAdminReply Boolean  @default(false)
+  isStoreReply Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
+  review Reviews @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id])
+
+  @@index([reviewId, createdAt])
+  @@index([userId])
+}
 
 // order model
 enum OrderStatus {
@@ -215,82 +310,99 @@ enum PaymentStatus {
 }
 
 model Order {
-  id              String        @id @default(cuid())
+  id String @id @default(cuid())
 
   // Order কে করেছে
-  userId          String
-  user            User          @relation(fields: [userId], references: [id])
+  userId String?
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  storeId String?
+  store   Store?  @relation(fields: [storeId], references: [id], onDelete: SetNull)
 
   // কোন Address-এ যাবে
-  addressId       String
-  address         Address       @relation(fields: [addressId], references: [id])
+  addressId String?
+  address   Address? @relation(fields: [addressId], references: [id], onDelete: SetNull)
+
+  customerName    String?
+  customerEmail   String?
+  customerPhone   String?
+  shippingCity    String?
+  shippingAddress String?
 
   // টাকার হিসাব
-  subtotal        Float
-  deliveryCharge  Float         @default(0)
-  discount        Float         @default(0)
-  totalAmount     Float
+  subtotal       Float
+  deliveryCharge Float @default(0)
+  discount       Float @default(0)
+  totalAmount    Float
 
   // Order Status
-  status          OrderStatus   @default(PENDING)
+  status OrderStatus @default(PENDING)
 
   // Payment
-  paymentMethod   PaymentMethod
-  paymentStatus   PaymentStatus @default(PENDING)
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus @default(PENDING)
+
+  courierProvider       CourierProvider?
+  courierConsignmentId  String?
+  courierTrackingCode   String?
+  courierDispatchStatus CourierDispatchStatus @default(NOT_SENT)
 
   // কখন Order হয়েছে
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Order-এর Products
-  items           OrderItem[]
+  items OrderItem[]
+
+  @@index([storeId])
+  @@index([courierDispatchStatus])
 }
 
 model OrderItem {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
   // কোন Order-এর item
-  orderId   String
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   // কোন Product
   productId String
-  product   Product  @relation(fields: [productId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
 
   // কতগুলো কিনেছে
-  quantity  Int
+  quantity Int
 
   // Order করার সময় Product-এর বিক্রয় মূল্য
-  price     Float
+  price Float
 
   // লাভ হিসাবের জন্য সেই সময়ের cost price
   costPrice Float
 }
 
 model Cart {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  userId    String   @unique
-  user      User     @relation(fields: [userId], references: [id])
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  items     CartItem[]
+  items CartItem[]
 }
 
 model CartItem {
-  id        String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  cartId    String
-  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  cartId String
+  cart   Cart   @relation(fields: [cartId], references: [id], onDelete: Cascade)
 
-  color     String?
+  color String?
 
   productId String
-  product   Product  @relation(fields: [productId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
 
-  quantity  Int      @default(1)
+  quantity Int @default(1)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

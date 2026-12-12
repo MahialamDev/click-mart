@@ -1,7 +1,13 @@
 import prisma from "@/lib/prisma";
 import { createId } from "@paralleldrive/cuid2";
-import { getCurrentUser } from "@/lib/auth";
-import { sendErrorResponse, sendResponse, withErrorHandler } from "@/lib/api-response";
+import {
+  ApiError,
+  sendErrorResponse,
+  sendResponse,
+  withErrorHandler,
+} from "@/lib/api-response";
+import { Prisma } from "@/generated/prisma/client";
+import { requireUserRole } from "@/lib/api-auth";
 
 export const POST = withErrorHandler(async (request: Request) => {
   try {
@@ -15,6 +21,8 @@ export const POST = withErrorHandler(async (request: Request) => {
       price,
       originalPrice,
       discount,
+      rating,
+      totalReviews,
       description,
       sku,
       stock,
@@ -24,14 +32,7 @@ export const POST = withErrorHandler(async (request: Request) => {
       addedById,
     } = body;
 
-    const currentUser = await getCurrentUser();
-    if (!currentUser) {
-      return sendResponse({
-        success: false,
-        statusCode: 401,
-        message: "Unauthorized",
-      });
-    }
+    const currentUser = await requireUserRole("ADMIN", "SELLER");
 
     if (addedById && addedById !== currentUser.id) {
       return sendResponse({
@@ -53,6 +54,27 @@ export const POST = withErrorHandler(async (request: Request) => {
         success: false,
         statusCode: 400,
         message: "Required fields are missing.",
+      });
+    }
+
+    if (rating !== undefined && (typeof rating !== "number" || !Number.isFinite(rating))) {
+      return sendResponse({
+        success: false,
+        statusCode: 400,
+        message: "Rating must be a finite number.",
+      });
+    }
+
+    if (
+      totalReviews !== undefined &&
+      (typeof totalReviews !== "number" ||
+        !Number.isInteger(totalReviews) ||
+        totalReviews < 0)
+    ) {
+      return sendResponse({
+        success: false,
+        statusCode: 400,
+        message: "totalReviews must be a non-negative integer.",
       });
     }
 
@@ -86,6 +108,18 @@ export const POST = withErrorHandler(async (request: Request) => {
       });
     }
 
+    let sellerStoreId: string | undefined;
+    if (currentUser.role === "SELLER") {
+      const store = await prisma.store.findUnique({
+        where: { ownerId: currentUser.id },
+        select: { id: true, status: true },
+      });
+      if (!store || store.status !== "APPROVED") {
+        throw new ApiError("An approved store is required to add products.", 403);
+      }
+      sellerStoreId = store.id;
+    }
+
     // Check categories exist
 
     const id = createId();
@@ -112,6 +146,8 @@ export const POST = withErrorHandler(async (request: Request) => {
         price,
         originalPrice,
         discount,
+        ...(rating !== undefined ? { rating } : {}),
+        ...(totalReviews !== undefined ? { totalReviews } : {}),
         description,
         sku,
         stock: stock ?? 0,
@@ -129,6 +165,9 @@ export const POST = withErrorHandler(async (request: Request) => {
             id: currentUser.id,
           },
         },
+        ...(sellerStoreId
+          ? { store: { connect: { id: sellerStoreId } } }
+          : {}),
 
         // Product Images
         images: {
@@ -186,6 +225,15 @@ export const POST = withErrorHandler(async (request: Request) => {
         images: true,
         colors: true,
         features: true,
+        store: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            logo: true,
+            status: true,
+          },
+        },
         addedBy: {
           select: {
             id: true,
@@ -215,56 +263,160 @@ export const GET = withErrorHandler(async (request: Request) => {
     const { searchParams } = new URL(request.url);
 
     const search = searchParams.get("search")?.trim() || "";
-    const categoryId = searchParams.get("categoryId") || "";
+    const storeSlug = searchParams.get("store")?.trim() || "";
+    const categoryValues = [
+      ...searchParams.getAll("category"),
+      ...searchParams.getAll("categoryId"),
+    ]
+      .flatMap((value) => value.split(","))
+      .map((value) => value.trim())
+      .filter(Boolean);
 
-    const page = Math.max(
-      Number(searchParams.get("page")) || 1,
-      1
-    );
+    const parseNumberParam = (
+      name: string,
+      minimum: number,
+      maximum?: number,
+    ): number | undefined => {
+      const rawValue = searchParams.get(name);
+      if (rawValue === null || rawValue.trim() === "") return undefined;
 
-    const limit = Math.min(
-      Math.max(Number(searchParams.get("limit")) || 10, 1),
-      100
-    );
+      const value = Number(rawValue);
+      if (
+        !Number.isFinite(value) ||
+        value < minimum ||
+        (maximum !== undefined && value > maximum)
+      ) {
+        throw new ApiError(
+          `${name} must be a number between ${minimum} and ${maximum ?? "infinity"}.`,
+          400,
+          { parameter: name, value: rawValue },
+        );
+      }
+      return value;
+    };
+
+    const parseIntegerParam = (name: string, defaultValue: number): number => {
+      const rawValue = searchParams.get(name);
+      if (rawValue === null || rawValue.trim() === "") return defaultValue;
+
+      const value = Number(rawValue);
+      if (!Number.isSafeInteger(value) || value < 1) {
+        throw new ApiError(`${name} must be a positive integer.`, 400, {
+          parameter: name,
+          value: rawValue,
+        });
+      }
+      return value;
+    };
+
+    const minPrice = parseNumberParam("minPrice", 0);
+    const maxPrice = parseNumberParam("maxPrice", 0);
+    const minRating = parseNumberParam("minRating", 0, 5);
+    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+      throw new ApiError("minPrice cannot be greater than maxPrice.", 400, {
+        minPrice,
+        maxPrice,
+      });
+    }
+
+    const inStockParam = searchParams.get("inStock")?.toLowerCase();
+    if (inStockParam && inStockParam !== "true" && inStockParam !== "false") {
+      throw new ApiError('inStock must be either "true" or "false".', 400, {
+        parameter: "inStock",
+        value: inStockParam,
+      });
+    }
+    const inStock = inStockParam === "true";
+
+    const sort = searchParams.get("sort") || "newest";
+    const allowedSorts = ["newest", "price_asc", "price_desc", "rating"];
+    if (!allowedSorts.includes(sort)) {
+      throw new ApiError("Invalid sort value.", 400, {
+        parameter: "sort",
+        allowedValues: allowedSorts,
+      });
+    }
+
+    const page = parseIntegerParam("page", 1);
+    const limit = Math.min(parseIntegerParam("limit", 10), 100);
 
     const skip = (page - 1) * limit;
 
-    // ================================
-    // WHERE CONDITION
-    // ================================
+    const conditions: Prisma.ProductWhereInput[] = [];
+    conditions.push({
+      OR: [
+        { storeId: null },
+        { store: { is: { status: "APPROVED" } } },
+      ],
+    });
 
-    const where = {
-      ...(search
-        ? {
-            OR: [
-              {
-                title: {
-                  contains: search,
-                  mode: "insensitive" as const,
-                },
-              },
-              {
-                brand: {
-                  contains: search,
-                  mode: "insensitive" as const,
-                },
-              },
-              {
-                sku: {
-                  contains: search,
-                  mode: "insensitive" as const,
-                },
-              },
-            ],
-          }
-        : {}),
+    if (storeSlug) {
+      const store = await prisma.store.findUnique({
+        where: { slug: storeSlug },
+        select: { id: true, status: true },
+      });
+      if (!store || store.status !== "APPROVED") {
+        throw new ApiError("Store not found.", 404);
+      }
+      conditions.push({ storeId: store.id });
+    }
 
-      ...(categoryId
-        ? {
-            categoryId,
-          }
-        : {}),
-    };
+    if (search) {
+      conditions.push({
+        OR: [
+          { title: { contains: search, mode: "insensitive" } },
+          { description: { contains: search, mode: "insensitive" } },
+          { brand: { contains: search, mode: "insensitive" } },
+          { sku: { contains: search, mode: "insensitive" } },
+          {
+            category: {
+              is: {
+                name: { contains: search, mode: "insensitive" },
+              },
+            },
+          },
+        ],
+      });
+    }
+
+    if (categoryValues.length > 0) {
+      const matchedCategories = await prisma.category.findMany({
+        where: {
+          OR: [
+            { id: { in: categoryValues } },
+            { slug: { in: categoryValues } },
+          ],
+        },
+        select: { id: true },
+      });
+      conditions.push({
+        categoryId: { in: matchedCategories.map((category) => category.id) },
+      });
+    }
+
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      conditions.push({
+        price: {
+          ...(minPrice !== undefined ? { gte: minPrice } : {}),
+          ...(maxPrice !== undefined ? { lte: maxPrice } : {}),
+        },
+      });
+    }
+
+    if (inStock) conditions.push({ stock: { gt: 0 } });
+    if (minRating !== undefined) conditions.push({ rating: { gte: minRating } });
+
+    const where: Prisma.ProductWhereInput =
+      conditions.length > 0 ? { AND: conditions } : {};
+
+    const orderBy: Prisma.ProductOrderByWithRelationInput[] =
+      sort === "price_asc"
+        ? [{ price: "asc" }, { createdAt: "desc" }]
+        : sort === "price_desc"
+          ? [{ price: "desc" }, { createdAt: "desc" }]
+          : sort === "rating"
+            ? [{ rating: "desc" }, { createdAt: "desc" }]
+            : [{ createdAt: "desc" }];
 
     // ================================
     // GET PRODUCTS + TOTAL COUNT
@@ -291,6 +443,16 @@ export const GET = withErrorHandler(async (request: Request) => {
             },
           },
 
+          store: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              logo: true,
+              status: true,
+            },
+          },
+
           addedBy: {
             select: {
               id: true,
@@ -300,9 +462,7 @@ export const GET = withErrorHandler(async (request: Request) => {
           },
         },
 
-        orderBy: {
-          createdAt: "desc",
-        },
+        orderBy,
 
         skip,
         take: limit,

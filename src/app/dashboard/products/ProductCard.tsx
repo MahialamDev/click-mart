@@ -3,6 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "react-hot-toast";
 import {
   Edit,
   Trash2,
@@ -12,15 +15,40 @@ import {
 } from "lucide-react";
 
 import { Product } from "@/types/product";
+import axiosInstance from "@/Hooks/axiosInstance";
 
 interface ProductCardProps {
   product: Product;
 }
 
 const ProductCard = ({ product }: ProductCardProps) => {
+  const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
   const image = product.images?.[0]?.url;
   const profit =
     product.costPrice == null ? null : product.price - product.costPrice;
+
+  const handleDelete = async () => {
+    if (deleting || !window.confirm(`Delete "${product.title}"?`)) return;
+    setDeleting(true);
+    try {
+      const response = await axiosInstance.delete(`/products/${product.id}`);
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Product could not be deleted.");
+      }
+      toast.success("Product deleted.");
+      router.refresh();
+    } catch (error) {
+      console.error("Failed to delete dashboard product:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Product could not be deleted.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <>
@@ -132,22 +160,21 @@ const ProductCard = ({ product }: ProductCardProps) => {
             >
               <Eye size={16} />
             </Link>
-            <button
-              type="button"
-              disabled
-              title="Product editing is not available yet"
+            <Link
+              href={`/dashboard/products/add-products?edit=${encodeURIComponent(product.id)}`}
               className="btn btn-primary btn-sm"
             >
               <Edit size={16} />
               Edit
-            </button>
+            </Link>
             <button
               className="btn btn-error btn-sm"
               type="button"
-              disabled
-              title="Product deletion is not available yet"
+              disabled={deleting}
+              onClick={() => void handleDelete()}
+              aria-label={`Delete ${product.title}`}
             >
-              <Trash2 size={16} />
+              {deleting ? <span className="loading loading-spinner loading-xs" /> : <Trash2 size={16} />}
             </button>
           </div>
         </div>
@@ -252,21 +279,21 @@ const ProductCard = ({ product }: ProductCardProps) => {
             >
               <Eye size={18} />
             </Link>
-            <button
-              type="button"
-              disabled
-              title="Product editing is not available yet"
+            <Link
+              href={`/dashboard/products/add-products?edit=${encodeURIComponent(product.id)}`}
+              title="Edit product"
               className="btn btn-primary btn-square btn-sm"
             >
               <Edit size={16} />
-            </button>
+            </Link>
             <button
               className="btn btn-error btn-square btn-sm"
               type="button"
-              disabled
-              title="Product deletion is not available yet"
+              disabled={deleting}
+              onClick={() => void handleDelete()}
+              aria-label={`Delete ${product.title}`}
             >
-              <Trash2 size={16} />
+              {deleting ? <span className="loading loading-spinner loading-xs" /> : <Trash2 size={16} />}
             </button>
           </div>
         </div>
