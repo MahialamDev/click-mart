@@ -180,39 +180,17 @@ export async function addAuthenticatedCartItem(
   color: string | null,
 ): Promise<void> {
   const deviceItem = readGuestCart().find((item) => item.productId === productId);
-  let accountItemExists = false;
+  const response = await axiosInstance.post("/cart", {
+    productId,
+    quantity: quantity + (deviceItem?.quantity ?? 0),
+    color: color ?? deviceItem?.color ?? null,
+  });
 
-  if (deviceItem) {
-    const accountResponse = await axiosInstance.get<{
-      success: boolean;
-      message?: string;
-      data?: {
-        items?: { product?: { id: string } }[];
-      };
-    }>("/cart");
-    const accountItems = accountResponse.data.data?.items;
-    if (!accountResponse.data.success || !Array.isArray(accountItems)) {
-      throw new Error(accountResponse.data.message || "Unable to load account cart.");
-    }
-    accountItemExists = accountItems.some(
-      (item) => item.product?.id === productId,
-    );
-  }
-
-  if (!accountItemExists) {
-    const response = await axiosInstance.post("/cart", {
-      productId,
-      quantity: deviceItem?.quantity ?? quantity,
-      color: color ?? deviceItem?.color ?? null,
-    });
-
-    if (!response.data?.success) {
-      throw new Error(response.data?.message || "Unable to add product to cart.");
-    }
+  if (!response.data?.success) {
+    throw new Error(response.data?.message || "Unable to add product to cart.");
   }
 
   if (deviceItem) {
-    // The device and account entries represent one product, not two quantities.
     removeGuestCartItem(productId);
   } else {
     notifyCartUpdated();
