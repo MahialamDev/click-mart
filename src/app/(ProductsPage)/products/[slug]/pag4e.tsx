@@ -14,7 +14,6 @@ import {
   ThumbsUp, 
   MessageSquare 
 } from 'lucide-react';
-import axiosInstance from '@/Hooks/axiosInstance';
 
 // Dummy Product Data
 const dummyProduct = {
@@ -77,9 +76,6 @@ const ProductDetailsPage = () => {
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<'description' | 'reviews'>('description');
   const [newComment, setNewComment] = useState('');
-  const id = 1
-
-  const res =  axiosInstance.get(`/products/${id}`)
 
   const handleQuantityChange = (type: 'inc' | 'dec') => {
     if (type === 'inc') setQuantity((prev) => prev + 1);
@@ -104,7 +100,7 @@ const ProductDetailsPage = () => {
                 priority
                 className="object-contain p-4 transition-all duration-300"
               />
-              <span className="absolute top-4 left-4 bg-red-500 text-white font-bold text-xs px-2.5 py-1 rounded-full">
+              <span className="absolute top-4 left-4 bg-error text-error-content font-bold text-xs px-2.5 py-1 rounded-full">
                 {dummyProduct.discount}
               </span>
             </div>
@@ -141,15 +137,15 @@ const ProductDetailsPage = () => {
 
             {/* Rating, Sold & Stock Badge */}
             <div className="flex flex-wrap items-center gap-4 text-xs">
-              <div className="flex items-center gap-1 bg-amber-400/10 px-2.5 py-1 rounded-lg text-amber-600 font-bold">
-                <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+              <div className="flex items-center gap-1 bg-warning/10 px-2.5 py-1 rounded-lg text-warning font-bold">
+                <Star className="w-4 h-4 fill-warning text-warning" />
                 <span>{dummyProduct.rating}</span>
                 <span className="text-base-content/60 font-normal">({dummyProduct.totalReviews} reviews)</span>
               </div>
               <div className="text-base-content/70">
                 <strong className="text-base-content">{dummyProduct.totalSold}</strong> Sold
               </div>
-              <div className="badge badge-success text-white font-semibold">
+              <div className="badge badge-success font-semibold">
                 In Stock ({dummyProduct.stock} left)
               </div>
             </div>
@@ -167,7 +163,7 @@ const ProductDetailsPage = () => {
             {/* Color Selector */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-base-content uppercase tracking-wider block mb-4 ">
-                Color: <span className="font-semibold text-primary">{dummyProduct.colors[selectedColor].name}</span>
+                Color: <span className="font-semibold text-base-content">{dummyProduct.colors[selectedColor].name}</span>
               </label>
               <div className="flex items-center gap-3">
                 {dummyProduct.colors.map((color, idx) => (
@@ -207,7 +203,7 @@ const ProductDetailsPage = () => {
 
             <div className='flex items-center gap-2'>
     
-              <button className="btn btn-warning flex-1 font-bold rounded-xl text-slate-900">
+              <button className="btn btn-primary flex-1 font-bold rounded-xl">
                 Buy Now
                               </button>
               <button className="md:hidden inline btn btn-outline border-base-300 rounded-xl">
@@ -221,15 +217,15 @@ const ProductDetailsPage = () => {
             {/* Guarantees / Service Badges */}
             <div className="grid grid-cols-3 gap-2 pt-4 border-t border-base-200 text-center">
               <div className="p-3 bg-base-200/30 rounded-xl space-y-1">
-                <Truck className="w-5 h-5 mx-auto text-primary" />
+                <Truck className="w-5 h-5 mx-auto text-base-content/70" />
                 <p className="text-[11px] font-bold text-base-content">Fast Shipping</p>
               </div>
               <div className="p-3 bg-base-200/30 rounded-xl space-y-1">
-                <ShieldCheck className="w-5 h-5 mx-auto text-primary" />
+                <ShieldCheck className="w-5 h-5 mx-auto text-base-content/70" />
                 <p className="text-[11px] font-bold text-base-content">1 Year Warranty</p>
               </div>
               <div className="p-3 bg-base-200/30 rounded-xl space-y-1">
-                <RotateCcw className="w-5 h-5 mx-auto text-primary" />
+                <RotateCcw className="w-5 h-5 mx-auto text-base-content/70" />
                 <p className="text-[11px] font-bold text-base-content">7 Days Return</p>
               </div>
             </div>
@@ -246,7 +242,7 @@ const ProductDetailsPage = () => {
             <button
               onClick={() => setActiveTab('description')}
               className={`pb-4 text-sm font-bold border-b-2 transition-colors ${
-                activeTab === 'description' ? 'border-primary text-primary' : 'border-transparent text-base-content/60 hover:text-base-content'
+                activeTab === 'description' ? 'border-primary text-base-content' : 'border-transparent text-base-content/60 hover:text-base-content'
               }`}
             >
               Description & Features
@@ -254,7 +250,7 @@ const ProductDetailsPage = () => {
             <button
               onClick={() => setActiveTab('reviews')}
               className={`pb-4 text-sm font-bold border-b-2 transition-colors ${
-                activeTab === 'reviews' ? 'border-primary text-primary' : 'border-transparent text-base-content/60 hover:text-base-content'
+                activeTab === 'reviews' ? 'border-primary text-base-content' : 'border-transparent text-base-content/60 hover:text-base-content'
               }`}
             >
               Customer Reviews ({dummyProduct.reviews.length})
@@ -283,7 +279,7 @@ const ProductDetailsPage = () => {
               {/* Add New Comment/Review Input */}
               <div className="bg-base-200/40 p-5 rounded-2xl border border-base-200 space-y-3">
                 <h4 className="font-bold text-sm text-base-content flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-primary" /> Write a Customer Review
+                  <MessageSquare className="w-4 h-4 text-base-content/70" /> Write a Customer Review
                 </h4>
                 <textarea
                   value={newComment}
@@ -293,9 +289,9 @@ const ProductDetailsPage = () => {
                   rows={3}
                 ></textarea>
                 <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-1 text-amber-400">
+                  <div className="flex items-center gap-1 text-warning">
                     {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-amber-400 cursor-pointer" />
+                      <Star key={i} className="w-4 h-4 fill-warning cursor-pointer" />
                     ))}
                   </div>
                   <button className="btn btn-primary btn-sm rounded-xl font-bold">
@@ -316,9 +312,9 @@ const ProductDetailsPage = () => {
                           <span className="text-xs text-base-content/50">{rev.date}</span>
                         </div>
                       </div>
-                      <div className="flex text-amber-400">
+                      <div className="flex text-warning">
                         {[...Array(5)].map((_, i) => (
-                          <Star key={i} className={`w-3.5 h-3.5 ${i < rev.rating ? 'fill-amber-400' : 'text-base-300'}`} />
+                          <Star key={i} className={`w-3.5 h-3.5 ${i < rev.rating ? 'fill-warning' : 'text-base-300'}`} />
                         ))}
                       </div>
                     </div>
@@ -326,7 +322,7 @@ const ProductDetailsPage = () => {
                       {rev.comment}
                     </p>
                     <div className="pl-13">
-                      <button className="btn btn-xs btn-ghost gap-1 text-base-content/60 hover:text-primary">
+                      <button className="btn btn-xs btn-ghost gap-1 text-base-content/60 hover:text-base-content">
                         <ThumbsUp className="w-3 h-3" /> Helpful ({rev.likes})
                       </button>
                     </div>

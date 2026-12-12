@@ -7,8 +7,10 @@ import {
   SubmitHandler,
   useFieldArray,
   useForm,
+  useWatch,
 } from "react-hook-form";
 import { useSelector } from "react-redux";
+import { isAxiosError } from "axios";
 
 type Category = {
   id: string;
@@ -52,9 +54,10 @@ const AddProductsPage = () => {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryLoading, setCategoryLoading] = useState(true);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const user = useSelector((state: RootState) => state.auth.user)
-  
+  const [categoryError, setCategoryError] = useState(false);
+  const [categoryRetry, setCategoryRetry] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const user = useSelector((state: RootState) => state.auth.user);
 
   // ==========================================
   // FORM
@@ -65,7 +68,6 @@ const AddProductsPage = () => {
     control,
     handleSubmit,
     reset,
-    watch,
     formState: { errors, isValid },
   } = useForm<ProductFormData>({
     mode: "onChange",
@@ -110,7 +112,7 @@ const AddProductsPage = () => {
   // WATCH VALUES
   // ==========================================
 
-  const sellingPrice = watch("price");
+  const sellingPrice = useWatch({ control, name: "price" });
 
   // ==========================================
   // IMAGES
@@ -156,24 +158,31 @@ const AddProductsPage = () => {
   // ==========================================
 
   useEffect(() => {
+    let active = true;
+
     const fetchCategories = async () => {
       try {
-        setCategoryLoading(true);
-
         const response = await axiosInstance.get(
           "/products/categories"
         );
 
-        setCategories(response.data.data);
+        if (!Array.isArray(response.data?.data)) {
+          throw new Error("Category response was invalid.");
+        }
+        if (active) setCategories(response.data.data);
       } catch (error) {
         console.error("Category fetch error:", error);
+        if (active) setCategoryError(true);
       } finally {
-        setCategoryLoading(false);
+        if (active) setCategoryLoading(false);
       }
     };
 
-    fetchCategories();
-  }, []);
+    void fetchCategories();
+    return () => {
+      active = false;
+    };
+  }, [categoryRetry]);
 
   // ==========================================
   // SUBMIT
@@ -205,28 +214,22 @@ const AddProductsPage = () => {
         addedById: user?.id
       };
 
-      console.log("Product Data:", productData);
-
-      const response = await axiosInstance.post(
+      await axiosInstance.post(
         "/products",
         productData
       );
 
-      console.log("Product Response:", response.data);
-
       alert("Product added successfully!");
 
       reset();
-    } catch (error: any) {
-      console.error(
-        "Product creation error:",
-        error.response?.data || error
-      );
-
-      alert(
-        error.response?.data?.message ||
-          "Something went wrong"
-      );
+    } catch (error: unknown) {
+      console.error("Product creation failed.");
+      const message = isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message
+        : error instanceof Error
+          ? error.message
+          : undefined;
+      alert(message || "Something went wrong");
     } finally {
       setIsSubmitting(false);
     }
@@ -237,7 +240,7 @@ const AddProductsPage = () => {
   // ==========================================
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+    <div className="min-h-screen bg-base-200 p-4 md:p-8">
       <div className="mx-auto max-w-7xl">
 
         {/* =====================================
@@ -245,11 +248,11 @@ const AddProductsPage = () => {
         ====================================== */}
 
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-base-content">
             Add Product
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-base-content/60">
             Add a new product to your store
           </p>
         </div>
@@ -263,8 +266,8 @@ const AddProductsPage = () => {
               BASIC INFORMATION
           ====================================== */}
 
-          <section className="rounded-xl bg-white p-5 shadow-sm md:p-6">
-            <h2 className="mb-5 text-lg font-semibold text-gray-900">
+          <section className="rounded-xl bg-base-100 p-5 shadow-sm md:p-6">
+            <h2 className="mb-5 text-lg font-semibold text-base-content">
               Basic Information
             </h2>
 
@@ -273,7 +276,7 @@ const AddProductsPage = () => {
               {/* TITLE */}
 
               <div className="md:col-span-2">
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content">
                   Product Title
                 </label>
 
@@ -294,11 +297,11 @@ const AddProductsPage = () => {
                     },
                   })}
                   placeholder="Beats Solo3 Wireless Headphones"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none transition focus:border-green-500 focus:ring-1 focus:ring-green-500"
+                  className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none transition focus:border-primary focus:ring-1 focus:ring-primary"
                 />
 
                 {errors.title && (
-                  <p className="mt-1 text-sm text-red-500">
+                  <p className="mt-1 text-sm text-error">
                     {errors.title.message}
                   </p>
                 )}
@@ -307,7 +310,7 @@ const AddProductsPage = () => {
               {/* BRAND */}
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content">
                   Brand
                 </label>
 
@@ -322,11 +325,11 @@ const AddProductsPage = () => {
                     },
                   })}
                   placeholder="Apple"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                  className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                 />
 
                 {errors.brand && (
-                  <p className="mt-1 text-sm text-red-500">
+                  <p className="mt-1 text-sm text-error">
                     {errors.brand.message}
                   </p>
                 )}
@@ -335,7 +338,7 @@ const AddProductsPage = () => {
               {/* CATEGORY */}
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content">
                   Category
                 </label>
 
@@ -344,7 +347,7 @@ const AddProductsPage = () => {
                     required: "Please select a category",
                   })}
                   disabled={categoryLoading}
-                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 outline-none focus:border-green-500"
+                  className="w-full rounded-lg border border-base-300 bg-base-100 px-4 py-2.5 outline-none focus:border-primary"
                 >
                   <option value="">
                     {categoryLoading
@@ -363,16 +366,32 @@ const AddProductsPage = () => {
                 </select>
 
                 {errors.categoryId && (
-                  <p className="mt-1 text-sm text-red-500">
+                  <p className="mt-1 text-sm text-error">
                     {errors.categoryId.message}
                   </p>
+                )}
+                {categoryError && (
+                  <div className="mt-1 flex items-center gap-2 text-sm text-error">
+                    <p role="alert">Categories could not be loaded.</p>
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => {
+                        setCategoryError(false);
+                        setCategoryLoading(true);
+                        setCategoryRetry((attempt) => attempt + 1);
+                      }}
+                    >
+                      Retry
+                    </button>
+                  </div>
                 )}
               </div>
 
               {/* SKU */}
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content">
                   SKU
                 </label>
 
@@ -393,11 +412,11 @@ const AddProductsPage = () => {
                     },
                   })}
                   placeholder="BEATS-S3-WHT"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 uppercase outline-none focus:border-green-500"
+                  className="w-full rounded-lg border border-base-300 px-4 py-2.5 uppercase outline-none focus:border-primary"
                 />
 
                 {errors.sku && (
-                  <p className="mt-1 text-sm text-red-500">
+                  <p className="mt-1 text-sm text-error">
                     {errors.sku.message}
                   </p>
                 )}
@@ -406,7 +425,7 @@ const AddProductsPage = () => {
               {/* STOCK */}
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content">
                   Stock
                 </label>
 
@@ -427,11 +446,11 @@ const AddProductsPage = () => {
                       "Stock must be a whole number",
                   })}
                   placeholder="15"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                  className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                 />
 
                 {errors.stock && (
-                  <p className="mt-1 text-sm text-red-500">
+                  <p className="mt-1 text-sm text-error">
                     {errors.stock.message}
                   </p>
                 )}
@@ -443,8 +462,8 @@ const AddProductsPage = () => {
               PRICING
           ====================================== */}
 
-          <section className="rounded-xl bg-white p-5 shadow-sm md:p-6">
-            <h2 className="mb-5 text-lg font-semibold text-gray-900">
+          <section className="rounded-xl bg-base-100 p-5 shadow-sm md:p-6">
+            <h2 className="mb-5 text-lg font-semibold text-base-content">
               Pricing
             </h2>
 
@@ -453,7 +472,7 @@ const AddProductsPage = () => {
               {/* COST PRICE */}
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content">
                   Cost Price
                 </label>
 
@@ -484,11 +503,11 @@ const AddProductsPage = () => {
                     },
                   })}
                   placeholder="120.00"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                  className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                 />
 
                 {errors.costPrice && (
-                  <p className="mt-1 text-sm text-red-500">
+                  <p className="mt-1 text-sm text-error">
                     {errors.costPrice.message}
                   </p>
                 )}
@@ -497,7 +516,7 @@ const AddProductsPage = () => {
               {/* SELLING PRICE */}
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content">
                   Selling Price
                 </label>
 
@@ -517,11 +536,11 @@ const AddProductsPage = () => {
                     },
                   })}
                   placeholder="179.99"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                  className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                 />
 
                 {errors.price && (
-                  <p className="mt-1 text-sm text-red-500">
+                  <p className="mt-1 text-sm text-error">
                     {errors.price.message}
                   </p>
                 )}
@@ -530,7 +549,7 @@ const AddProductsPage = () => {
               {/* ORIGINAL PRICE */}
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content">
                   Original Price
                 </label>
 
@@ -561,11 +580,11 @@ const AddProductsPage = () => {
                     },
                   })}
                   placeholder="199.99"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                  className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                 />
 
                 {errors.originalPrice && (
-                  <p className="mt-1 text-sm text-red-500">
+                  <p className="mt-1 text-sm text-error">
                     {errors.originalPrice.message}
                   </p>
                 )}
@@ -574,7 +593,7 @@ const AddProductsPage = () => {
               {/* DISCOUNT */}
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-base-content">
                   Discount
                 </label>
 
@@ -587,11 +606,11 @@ const AddProductsPage = () => {
                     },
                   })}
                   placeholder="10% OFF"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                  className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                 />
 
                 {errors.discount && (
-                  <p className="mt-1 text-sm text-red-500">
+                  <p className="mt-1 text-sm text-error">
                     {errors.discount.message}
                   </p>
                 )}
@@ -603,16 +622,16 @@ const AddProductsPage = () => {
               IMAGES
           ====================================== */}
 
-          <section className="rounded-xl bg-white p-5 shadow-sm md:p-6">
+          <section className="rounded-xl bg-base-100 p-5 shadow-sm md:p-6">
 
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-lg font-semibold text-base-content">
                   Product Images
                 </h2>
 
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-base-content/60">
                   Add one or more product image URLs
                 </p>
               </div>
@@ -625,7 +644,7 @@ const AddProductsPage = () => {
                     alt: "",
                   })
                 }
-                className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-700"
+                className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-content hover:bg-primary/90"
               >
                 + Add Image
               </button>
@@ -636,7 +655,7 @@ const AddProductsPage = () => {
               {imageFields.map((field, index) => (
                 <div
                   key={field.id}
-                  className="rounded-lg border border-gray-200 p-4"
+                  className="rounded-lg border border-base-300 p-4"
                 >
                   <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
 
@@ -663,11 +682,11 @@ const AddProductsPage = () => {
                           }
                         )}
                         placeholder="https://example.com/image.jpg"
-                        className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                        className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                       />
 
                       {errors.images?.[index]?.url && (
-                        <p className="mt-1 text-sm text-red-500">
+                        <p className="mt-1 text-sm text-error">
                           {
                             errors.images[index]?.url
                               ?.message
@@ -688,7 +707,7 @@ const AddProductsPage = () => {
                           `images.${index}.alt`
                         )}
                         placeholder="Beats Solo3 Headphones"
-                        className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                        className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                       />
                     </div>
 
@@ -703,7 +722,7 @@ const AddProductsPage = () => {
                         disabled={
                           imageFields.length === 1
                         }
-                        className="w-full rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 md:w-auto"
+                        className="w-full rounded-lg border border-error/30 px-4 py-2.5 text-sm font-medium text-error hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-40 md:w-auto"
                       >
                         Remove
                       </button>
@@ -718,16 +737,16 @@ const AddProductsPage = () => {
               COLORS
           ====================================== */}
 
-          <section className="rounded-xl bg-white p-5 shadow-sm md:p-6">
+          <section className="rounded-xl bg-base-100 p-5 shadow-sm md:p-6">
 
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-lg font-semibold text-base-content">
                   Product Colors
                 </h2>
 
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-base-content/60">
                   Add available colors
                 </p>
               </div>
@@ -740,7 +759,7 @@ const AddProductsPage = () => {
                     className: "",
                   })
                 }
-                className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-700"
+                className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-content hover:bg-primary/90"
               >
                 + Add Color
               </button>
@@ -751,7 +770,7 @@ const AddProductsPage = () => {
               {colorFields.map((field, index) => (
                 <div
                   key={field.id}
-                  className="grid gap-4 rounded-lg border border-gray-200 p-4 md:grid-cols-[1fr_1fr_auto]"
+                  className="grid gap-4 rounded-lg border border-base-300 p-4 md:grid-cols-[1fr_1fr_auto]"
                 >
 
                   {/* NAME */}
@@ -776,11 +795,11 @@ const AddProductsPage = () => {
                         }
                       )}
                       placeholder="Matte Black"
-                      className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                      className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                     />
 
                     {errors.colors?.[index]?.name && (
-                      <p className="mt-1 text-sm text-red-500">
+                      <p className="mt-1 text-sm text-error">
                         {
                           errors.colors[index]?.name
                             ?.message
@@ -801,7 +820,7 @@ const AddProductsPage = () => {
                         `colors.${index}.className`
                       )}
                       placeholder="bg-black"
-                      className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                      className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                     />
                   </div>
 
@@ -816,7 +835,7 @@ const AddProductsPage = () => {
                       disabled={
                         colorFields.length === 1
                       }
-                      className="w-full rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 md:w-auto"
+                      className="w-full rounded-lg border border-error/30 px-4 py-2.5 text-sm font-medium text-error hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-40 md:w-auto"
                     >
                       Remove
                     </button>
@@ -830,16 +849,16 @@ const AddProductsPage = () => {
               FEATURES
           ====================================== */}
 
-          <section className="rounded-xl bg-white p-5 shadow-sm md:p-6">
+          <section className="rounded-xl bg-base-100 p-5 shadow-sm md:p-6">
 
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-lg font-semibold text-base-content">
                   Product Features
                 </h2>
 
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-base-content/60">
                   Add product features
                 </p>
               </div>
@@ -851,7 +870,7 @@ const AddProductsPage = () => {
                     title: "",
                   })
                 }
-                className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-700"
+                className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-content hover:bg-primary/90"
               >
                 + Add Feature
               </button>
@@ -887,11 +906,11 @@ const AddProductsPage = () => {
                         }
                       )}
                       placeholder="Up to 40 hours of battery life"
-                      className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-green-500"
+                      className="w-full rounded-lg border border-base-300 px-4 py-2.5 outline-none focus:border-primary"
                     />
 
                     {errors.features?.[index]?.title && (
-                      <p className="mt-1 text-sm text-red-500">
+                      <p className="mt-1 text-sm text-error">
                         {
                           errors.features[index]?.title
                             ?.message
@@ -908,7 +927,7 @@ const AddProductsPage = () => {
                     disabled={
                       featureFields.length === 1
                     }
-                    className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-lg border border-error/30 px-4 py-2.5 text-sm font-medium text-error hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Remove
                   </button>
@@ -921,9 +940,9 @@ const AddProductsPage = () => {
               DESCRIPTION
           ====================================== */}
 
-          <section className="rounded-xl bg-white p-5 shadow-sm md:p-6">
+          <section className="rounded-xl bg-base-100 p-5 shadow-sm md:p-6">
 
-            <h2 className="mb-5 text-lg font-semibold text-gray-900">
+            <h2 className="mb-5 text-lg font-semibold text-base-content">
               Product Description
             </h2>
 
@@ -946,11 +965,11 @@ const AddProductsPage = () => {
               })}
               rows={7}
               placeholder="Write detailed product description..."
-              className="w-full resize-none rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-green-500"
+              className="w-full resize-none rounded-lg border border-base-300 px-4 py-3 outline-none focus:border-primary"
             />
 
             {errors.description && (
-              <p className="mt-1 text-sm text-red-500">
+              <p className="mt-1 text-sm text-error">
                 {errors.description.message}
               </p>
             )}
@@ -968,7 +987,7 @@ const AddProductsPage = () => {
               type="button"
               onClick={() => reset()}
               disabled={isSubmitting}
-              className="rounded-lg border border-gray-300 bg-white px-6 py-3 font-medium text-gray-700 transition hover:bg-gray-100 disabled:opacity-50"
+              className="rounded-lg border border-base-300 bg-base-100 px-6 py-3 font-medium text-base-content transition hover:bg-base-200 disabled:opacity-50"
             >
               Reset
             </button>
@@ -980,7 +999,7 @@ const AddProductsPage = () => {
               disabled={
                 isSubmitting || !isValid
               }
-              className="rounded-lg bg-green-600 px-7 py-3 font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-primary px-7 py-3 font-medium text-primary-content transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting
                 ? "Adding Product..."

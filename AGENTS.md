@@ -1,3 +1,7 @@
+## Required project context
+
+Before making any code, configuration, or documentation changes, read the root `PROJECT_CONTEXT.md` first. Use it as the repository overview, then inspect the relevant source files and follow the existing architecture, patterns, naming, and conventions. Keep `PROJECT_CONTEXT.md` accurate when a change materially alters documented architecture or workflows.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know

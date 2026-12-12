@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
+import { setUser } from "@/redux/features/auth/authSlice";
+import axiosInstance from "@/Hooks/axiosInstance";
+import { toast } from "react-hot-toast";
 import DeviceInfo from "@/components/DeviceInfo";
 import Image from "next/image";
 import {
@@ -19,26 +22,58 @@ import {
 
 const ProfilePage = () => {
   const user = useSelector((state: RootState) => state.auth.user);
+  const dispatch = useDispatch();
   
   // Edit Modal State
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   
   // Edit Form Inputs State
   const [formData, setFormData] = useState({
     name: user?.name || "",
-    email: user?.email || "",
     imageUrl: user?.imageUrl || "",
   });
+
+  const handleOpenProfile = () => {
+    setFormData({
+      name: user?.name || "",
+      imageUrl: user?.imageUrl || "",
+    });
+    setIsEditOpen(true);
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Updated Profile Data:", formData);
-    setIsEditOpen(false);
+    if (!user) {
+      toast.error("Sign in to update your profile.");
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      const response = await axiosInstance.patch(`/users/${user.id}`, {
+        name: formData.name.trim(),
+        imageUrl: formData.imageUrl.trim() || null,
+      });
+      const updatedUser = response.data?.data;
+      if (!updatedUser) {
+        throw new Error("The updated profile was not returned.");
+      }
+
+      dispatch(setUser(updatedUser));
+      setIsEditOpen(false);
+      toast.success("Profile updated.");
+    } catch (error) {
+      console.error("Profile update failed:", error);
+      toast.error("Unable to update your profile. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // Date Formatting
@@ -47,6 +82,7 @@ const ProfilePage = () => {
         year: "numeric",
         month: "short",
         day: "2-digit",
+      timeZone: "UTC",
       })
     : "N/A";
 
@@ -60,12 +96,12 @@ const ProfilePage = () => {
           {/* Electbox Gradient Cover Banner */}
           <div className="h-48 sm:h-60 bg-gradient-to-r from-secondary via-neutral to-secondary relative overflow-hidden">
             {/* Background Decorative Element */}
-            <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#FFCC00_1px,transparent_1px)] [background-size:16px_16px]"></div>
+            <div className="absolute inset-0 opacity-15 bg-[radial-gradient(var(--color-primary)_1px,transparent_1px)] [background-size:16px_16px]"></div>
             
             {/* Edit Button */}
             <button
-              onClick={() => setIsEditOpen(true)}
-              className="absolute top-5 right-5 bg-base-100/15 hover:bg-base-100/30 backdrop-blur-md text-secondary-content px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all shadow-lg border border-white/20 hover:scale-105 active:scale-95"
+              onClick={handleOpenProfile}
+              className="absolute top-5 right-5 bg-base-100/15 hover:bg-base-100/30 backdrop-blur-md text-secondary-content px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all shadow-lg border border-secondary-content/20 hover:scale-105 active:scale-95"
             >
               <Pencil className="w-4 h-4 text-primary" />
               Edit Profile
@@ -97,7 +133,7 @@ const ProfilePage = () => {
                 
                 {/* Camera Overlay Icon */}
                 <button
-                  onClick={() => setIsEditOpen(true)}
+                  onClick={handleOpenProfile}
                   className="absolute bottom-2 right-2 bg-primary hover:bg-primary/90 text-primary-content p-2.5 rounded-2xl shadow-lg transition-transform hover:scale-110 active:scale-95 border-2 border-base-100"
                   title="Change Avatar"
                 >
@@ -124,10 +160,10 @@ const ProfilePage = () => {
                 <h1 className="text-3xl sm:text-4xl font-black text-base-content tracking-tight">
                   {user?.name || "User Name"}
                 </h1>
-                <Sparkles className="w-5 h-5 text-primary animate-pulse" />
+                <Sparkles className="w-5 h-5 text-base-content/70 animate-pulse" />
               </div>
               <p className="text-base-content/70 text-sm font-medium flex items-center justify-center sm:justify-start gap-2">
-                <Mail className="w-4 h-4 text-primary" />
+                <Mail className="w-4 h-4 text-base-content/70" />
                 {user?.email || "email@example.com"}
               </p>
             </div>
@@ -155,7 +191,7 @@ const ProfilePage = () => {
                 {/* Full Name */}
                 <div className="p-5 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/40 transition-colors space-y-1.5 group">
                   <span className="text-xs font-bold text-base-content/50 uppercase tracking-wider">Full Name</span>
-                  <p className="text-base font-bold text-base-content group-hover:text-primary transition-colors">
+                  <p className="text-base font-bold text-base-content group-hover:text-base-content transition-colors">
                     {user?.name || "N/A"}
                   </p>
                 </div>
@@ -163,7 +199,7 @@ const ProfilePage = () => {
                 {/* Email Address */}
                 <div className="p-5 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/40 transition-colors space-y-1.5 group">
                   <span className="text-xs font-bold text-base-content/50 uppercase tracking-wider">Email Address</span>
-                  <p className="text-base font-bold text-base-content truncate group-hover:text-primary transition-colors">
+                  <p className="text-base font-bold text-base-content truncate group-hover:text-base-content transition-colors">
                     {user?.email || "N/A"}
                   </p>
                 </div>
@@ -182,7 +218,7 @@ const ProfilePage = () => {
                 <div className="p-5 rounded-2xl bg-base-200/60 border border-base-300 hover:border-primary/40 transition-colors space-y-1.5">
                   <span className="text-xs font-bold text-base-content/50 uppercase tracking-wider">Joined Date</span>
                   <p className="text-base font-bold text-base-content flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-primary" />
+                    <Calendar className="w-4 h-4 text-base-content/70" />
                     {formattedDate}
                   </p>
                 </div>
@@ -208,7 +244,7 @@ const ProfilePage = () => {
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-4 border-b border-base-300">
               <h3 className="text-xl font-bold text-base-content flex items-center gap-2">
-                <Pencil className="w-5 h-5 text-primary" />
+                <Pencil className="w-5 h-5 text-base-content/70" />
                 Edit Profile
               </h3>
               <button
@@ -263,15 +299,17 @@ const ProfilePage = () => {
                 <button
                   type="button"
                   onClick={() => setIsEditOpen(false)}
+                  disabled={isSaving}
                   className="px-5 py-2.5 text-xs font-bold text-base-content/70 hover:bg-base-200 rounded-2xl transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
+                  disabled={isSaving}
                   className="px-6 py-2.5 text-xs font-bold text-primary-content bg-primary hover:bg-primary/90 rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-95 border-none"
                 >
-                  Save Changes
+                  {isSaving ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>

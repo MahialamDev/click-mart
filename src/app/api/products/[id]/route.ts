@@ -1,14 +1,15 @@
 import prisma from "@/lib/prisma";
+import { sendErrorResponse, sendResponse, withErrorHandler } from "@/lib/api-response";
 
 type Props = {
   params: Promise<{ id: string }>;
 };
 
 // get single product
-export async function GET(
+export const GET = withErrorHandler(async (
   request: Request,
-  { params }: Props
-) {
+  { params }: Props,
+) => {
   try {
     const { id } = await params;
 
@@ -45,31 +46,20 @@ export async function GET(
 
     // Product পাওয়া যায়নি
     if (!product) {
-      return Response.json(
-        {
-          success: false,
-          message: "Product not found",
-        },
-        { status: 404 }
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 404,
+        message: "Product not found",
+      });
     }
 
-    return Response.json(
-      {
-        success: true,
-        data: product,
-      },
-      { status: 200 }
-    );
+    return sendResponse({
+      success: true,
+      statusCode: 200,
+      message: "Product fetched successfully.",
+      data: product,
+    });
   } catch (err) {
-    console.error("GET SINGLE PRODUCT ERROR:", err);
-
-    return Response.json(
-      {
-        success: false,
-        message: "Something went wrong",
-      },
-      { status: 500 }
-    );
+    return sendErrorResponse(err);
   }
-}
+});

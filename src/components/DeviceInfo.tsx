@@ -21,18 +21,7 @@ interface NavigatorWithUAData extends Navigator {
   userAgentData?: UserAgentData;
 }
 
-export default function DeviceInfo() {
-  const [device, setDevice] = useState<DeviceInfo>({
-    model: "",
-    os: "",
-    browser: "",
-    ip: "",
-  });
-  const [loading, setLoading] = useState<boolean>(true);
-
-  async function detectDevice() {
-    setLoading(true);
-
+async function detectDevice(): Promise<DeviceInfo> {
     const navigatorWithUA = navigator as NavigatorWithUAData;
     const ua = navigator.userAgent;
     const uaData = navigatorWithUA.userAgentData;
@@ -69,8 +58,8 @@ export default function DeviceInfo() {
         if (data.model) {
           model = data.model;
         }
-      } catch {
-        // Fallback if permission denied
+      } catch (error) {
+        console.warn("Detailed device information is unavailable:", error);
       }
     }
 
@@ -92,98 +81,159 @@ export default function DeviceInfo() {
     let ip = "Unavailable";
     try {
       const response = await fetch("/api/device-info");
-      if (response.ok) {
-        const data = await response.json();
-        ip = data.ip || "Unavailable";
+      if (!response.ok) {
+        throw new Error(`Device information request failed with status ${response.status}`);
       }
-    } catch {
+      const data = await response.json();
+      if (!data.success || typeof data.data?.ip !== "string") {
+        throw new Error(data.message || "Device information response was invalid.");
+      }
+      ip = data.data.ip || "Unavailable";
+    } catch (error) {
+      console.error("Failed to fetch device information:", error);
       ip = "Fetch Failed";
     }
 
-    setDevice({ model, os, browser, ip });
-    setLoading(false);
+    return { model, os, browser, ip };
+}
+
+const unavailableDevice: DeviceInfo = {
+  model: "Unavailable",
+  os: "Unavailable",
+  browser: "Unavailable",
+  ip: "Unavailable",
+};
+
+export default function DeviceInfo() {
+  const [device, setDevice] = useState<DeviceInfo>({
+    model: "",
+    os: "",
+    browser: "",
+    ip: "",
+  });
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  const refreshDevice = async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      setDevice(await detectDevice());
+    } catch (error) {
+      console.error("Failed to detect device information:", error);
+      setDevice(unavailableDevice);
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
-    detectDevice();
+    let active = true;
+
+    const loadDevice = async () => {
+      try {
+        const info = await detectDevice();
+        if (active) setDevice(info);
+      } catch (error) {
+        console.error("Failed to detect device information:", error);
+        if (active) {
+          setDevice(unavailableDevice);
+          setLoadError(true);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadDevice();
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
-    <div className="max-w-md w-full mx-auto p-6 bg-white border border-gray-100 rounded-3xl shadow-xl shadow-gray-100/50 space-y-6">
+    <div className="max-w-md w-full mx-auto p-6 bg-base-100 border border-base-300 rounded-3xl shadow-xl space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+      <div className="flex items-center justify-between pb-4 border-b border-base-300">
         <div>
-          <h3 className="text-lg font-bold text-gray-900">Device Information</h3>
-          <p className="text-xs text-gray-500">Real-time system diagnostics</p>
+          <h3 className="text-lg font-bold text-base-content">Device Information</h3>
+          <p className="text-xs text-base-content/60">Real-time system diagnostics</p>
         </div>
         <button
-          onClick={detectDevice}
+          type="button"
+          onClick={refreshDevice}
           disabled={loading}
-          className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all disabled:opacity-50"
+          className="p-2 text-base-content/50 hover:text-base-content hover:bg-base-200 rounded-xl transition-all disabled:opacity-50"
           title="Refresh Info"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
+      {loadError && (
+        <p role="alert" className="text-xs text-error">
+          Device information could not be loaded.
+        </p>
+      )}
 
       {/* Grid Specs */}
       <div className="grid grid-cols-1 gap-4">
         {/* Device Model */}
-        <div className="flex items-center gap-3.5 p-3.5 bg-gray-50/80 rounded-2xl border border-gray-100">
-          <div className="p-2.5 bg-blue-100/60 text-blue-600 rounded-xl">
+        <div className="flex items-center gap-3.5 p-3.5 bg-base-200 rounded-2xl border border-base-300">
+          <div className="p-2.5 bg-primary/10 text-base-content rounded-xl">
             <Laptop className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs text-gray-400 font-medium uppercase tracking-wider">Device Model</p>
+            <p className="text-xs text-base-content/50 font-medium uppercase tracking-wider">Device Model</p>
             {loading ? (
-              <div className="h-4 w-28 bg-gray-200 rounded animate-pulse mt-1" />
+              <div className="h-4 w-28 bg-base-300 rounded animate-pulse mt-1" />
             ) : (
-              <p className="text-sm font-semibold text-gray-800">{device.model}</p>
+              <p className="text-sm font-semibold text-base-content">{device.model}</p>
             )}
           </div>
         </div>
 
         {/* Operating System */}
-        <div className="flex items-center gap-3.5 p-3.5 bg-gray-50/80 rounded-2xl border border-gray-100">
-          <div className="p-2.5 bg-purple-100/60 text-purple-600 rounded-xl">
+        <div className="flex items-center gap-3.5 p-3.5 bg-base-200 rounded-2xl border border-base-300">
+          <div className="p-2.5 bg-info/10 text-info rounded-xl">
             <Cpu className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs text-gray-400 font-medium uppercase tracking-wider">Operating System</p>
+            <p className="text-xs text-base-content/50 font-medium uppercase tracking-wider">Operating System</p>
             {loading ? (
-              <div className="h-4 w-24 bg-gray-200 rounded animate-pulse mt-1" />
+              <div className="h-4 w-24 bg-base-300 rounded animate-pulse mt-1" />
             ) : (
-              <p className="text-sm font-semibold text-gray-800">{device.os}</p>
+              <p className="text-sm font-semibold text-base-content">{device.os}</p>
             )}
           </div>
         </div>
 
         {/* Browser */}
-        <div className="flex items-center gap-3.5 p-3.5 bg-gray-50/80 rounded-2xl border border-gray-100">
-          <div className="p-2.5 bg-emerald-100/60 text-emerald-600 rounded-xl">
+        <div className="flex items-center gap-3.5 p-3.5 bg-base-200 rounded-2xl border border-base-300">
+          <div className="p-2.5 bg-success/10 text-success rounded-xl">
             <Globe className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs text-gray-400 font-medium uppercase tracking-wider">Web Browser</p>
+            <p className="text-xs text-base-content/50 font-medium uppercase tracking-wider">Web Browser</p>
             {loading ? (
-              <div className="h-4 w-32 bg-gray-200 rounded animate-pulse mt-1" />
+              <div className="h-4 w-32 bg-base-300 rounded animate-pulse mt-1" />
             ) : (
-              <p className="text-sm font-semibold text-gray-800">{device.browser}</p>
+              <p className="text-sm font-semibold text-base-content">{device.browser}</p>
             )}
           </div>
         </div>
 
         {/* IP Address */}
-        <div className="flex items-center gap-3.5 p-3.5 bg-gray-50/80 rounded-2xl border border-gray-100">
-          <div className="p-2.5 bg-amber-100/60 text-amber-600 rounded-xl">
+        <div className="flex items-center gap-3.5 p-3.5 bg-base-200 rounded-2xl border border-base-300">
+          <div className="p-2.5 bg-warning/10 text-warning rounded-xl">
             <Network className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs text-gray-400 font-medium uppercase tracking-wider">IP Address</p>
+            <p className="text-xs text-base-content/50 font-medium uppercase tracking-wider">IP Address</p>
             {loading ? (
-              <div className="h-4 w-28 bg-gray-200 rounded animate-pulse mt-1" />
+              <div className="h-4 w-28 bg-base-300 rounded animate-pulse mt-1" />
             ) : (
-              <p className="text-sm font-semibold font-mono text-gray-800">{device.ip}</p>
+              <p className="text-sm font-semibold font-mono text-base-content">{device.ip}</p>
             )}
           </div>
         </div>

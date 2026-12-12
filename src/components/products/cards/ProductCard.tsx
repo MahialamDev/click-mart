@@ -14,7 +14,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const productUrl = `/products/${product.slug}`;
 
   return (
-    <div className="group bg-base-100 border rounded-2xl p-4 flex flex-col justify-between hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+    <div className="group bg-base-100 border border-base-300 rounded-2xl p-4 flex flex-col justify-between hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
       <div>
         {/* Product Image Link */}
         <Link 
@@ -33,7 +33,7 @@ export default function ProductCard({ product }: { product: Product }) {
         {/* Product Details */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase text-primary tracking-wider truncate">
+            <span className="text-[10px] font-bold uppercase text-base-content/70 tracking-wider truncate">
               {product.category?.name || "Uncategorized"}
             </span>
             {product.brand && (
@@ -47,7 +47,7 @@ export default function ProductCard({ product }: { product: Product }) {
           <h2 className="font-semibold text-sm text-base-content line-clamp-2 min-h-[2.5rem]">
             <Link 
               href={productUrl} 
-              className="hover:text-primary transition-colors"
+              className="hover:text-base-content transition-colors"
             >
               {product.title}
             </Link>
@@ -55,13 +55,13 @@ export default function ProductCard({ product }: { product: Product }) {
 
           {/* Rating */}
           <div className="flex items-center gap-1 pt-1">
-            <div className="flex text-amber-400">
+            <div className="flex text-warning">
               {[...Array(5)].map((_, i) => (
                 <Star
                   key={i}
                   className={`w-3.5 h-3.5 ${
                     i < Math.round(product.rating || 0)
-                      ? "fill-amber-400 text-amber-400"
+                      ? "fill-warning text-warning"
                       : "text-base-300"
                   }`}
                 />

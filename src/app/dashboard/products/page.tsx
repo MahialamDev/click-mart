@@ -5,9 +5,16 @@ import ProductCard from "./ProductCard";
 import { Product } from "@/types/product";
 
 const AdminProductsPage = async () => {
-  const response = await axiosInstance.get("/products");
+  let products: Product[] = [];
+  let loadError = false;
 
-  const products: Product[] = response?.data?.data || [];
+  try {
+    const response = await axiosInstance.get("/products");
+    products = response?.data?.data || [];
+  } catch (error) {
+    console.error("Failed to fetch dashboard products:", error);
+    loadError = true;
+  }
 
   return (
     <div className="space-y-6">
@@ -40,7 +47,11 @@ const AdminProductsPage = async () => {
       </div>
 
       {/* Products */}
-      {products.length > 0 ? (
+      {loadError ? (
+        <div role="alert" className="flex min-h-60 items-center justify-center rounded-box border border-error/30 bg-base-100">
+          <p>Products could not be loaded. Please try again in a moment.</p>
+        </div>
+      ) : products.length > 0 ? (
         <div className="grid grid-cols-1 gap-5">
           
           {products.map((product) => (

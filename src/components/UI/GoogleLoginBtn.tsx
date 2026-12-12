@@ -1,5 +1,7 @@
 import { signIn } from 'next-auth/react';
 import React from 'react';
+import { useState } from 'react';
+import { toast } from 'react-hot-toast';
 
 type GoogleLoginBtnProps = {
   className?: string;
@@ -7,17 +9,26 @@ type GoogleLoginBtnProps = {
 };
 
 const GoogleLoginBtn = ({ className = '', callbackUrl }: GoogleLoginBtnProps) => {
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
-    const handleGoogleSignIn = async() => {
-      console.log('Google Sign-In Clicked');
-      await signIn("google", {callbackUrl: callbackUrl})
-     }
+  const handleGoogleSignIn = async () => {
+    setIsSigningIn(true);
+    try {
+      await signIn("google", { callbackUrl });
+    } catch (error) {
+      console.error("Google sign-in failed:", error);
+      toast.error("Unable to sign in with Google.");
+      setIsSigningIn(false);
+    }
+  };
 
   return (
     <button
       type="button"
       onClick={handleGoogleSignIn}
-      className={`w-full flex items-center justify-center gap-3 py-3 px-4 bg-white hover:bg-gray-50 text-gray-700 font-semibold rounded-xl border border-gray-200 shadow-sm transition-all duration-200 ${className}`}
+      disabled={isSigningIn}
+      aria-busy={isSigningIn}
+      className={`w-full flex items-center justify-center gap-3 py-3 px-4 bg-base-100 hover:bg-base-200 text-base-content font-semibold rounded-xl border border-base-300 shadow-sm transition-all duration-200 ${className}`}
     >
       {/* Official 4-Color Google Icon */}
       <svg className="h-5 w-5" viewBox="0 0 24 24">
@@ -38,7 +49,7 @@ const GoogleLoginBtn = ({ className = '', callbackUrl }: GoogleLoginBtnProps) =>
           fill="#EA4335"
         />
       </svg>
-      Sign in with Google
+      {isSigningIn ? "Connecting..." : "Sign in with Google"}
     </button>
   );
 };

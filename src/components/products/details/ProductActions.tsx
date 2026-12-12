@@ -15,6 +15,7 @@ interface ProductActionsProps {
 const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
   const [selectedColor, setSelectedColor] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [addingToCart, setAddingToCart] = useState(false);
 
   const handleQuantityChange = (type: 'inc' | 'dec') => {
     if (type === 'inc' && quantity < stock) setQuantity((prev) => prev + 1);
@@ -32,19 +33,36 @@ const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
         console.error('Share failed', err);
       }
     } else {
-      navigator.clipboard.writeText(window.location.href);
-      toast.success('Link copied to clipboard!');
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success('Link copied to clipboard!');
+      } catch (error) {
+        console.error('Failed to copy product link', error);
+        toast.error('Unable to copy link.');
+      }
     }
   };
 
-  const handleAddToCart = async (productId: string) => { 
-    const selectedColorName = colors[selectedColor]?.name;
-    const sendInfo = { 
-      productId, quantity, color: selectedColorName
-    }
-    const res = await axiosInstance.post(`/cart`, sendInfo)
-    if (res?.data?.success) { 
-      toast.success("Added To Cart")
+  const handleAddToCart = async () => {
+    setAddingToCart(true);
+    try {
+      const selectedColorName = colors[selectedColor]?.name;
+      const response = await axiosInstance.post('/cart', {
+        productId: id,
+        quantity,
+        color: selectedColorName,
+      });
+
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || 'Unable to add product to cart.');
+      }
+
+      toast.success('Added To Cart');
+    } catch (error) {
+      console.error('Failed to add product to cart', error);
+      toast.error('Unable to add product to cart.');
+    } finally {
+      setAddingToCart(false);
     }
   }
 
@@ -55,7 +73,7 @@ const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
         <div className="space-y-2">
           <label className="text-xs font-bold text-base-content uppercase tracking-wider block mb-3">
             Color:{' '}
-            <span className="font-semibold text-primary">
+            <span className="font-semibold text-base-content">
               {colors[selectedColor]?.name}
             </span>
           </label>
@@ -113,12 +131,12 @@ const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
           </div>
 
           <button
-            onClick={()=>handleAddToCart(id)}
+            onClick={handleAddToCart}
             type="button"
             className="btn btn-primary flex-1 gap-2 rounded-xl font-bold shadow-lg shadow-primary/20"
-            disabled={stock <= 0}
+            disabled={stock <= 0 || addingToCart}
           >
-            <ShoppingCart className="w-5 h-5" /> Add to Cart
+            <ShoppingCart className="w-5 h-5" /> {addingToCart ? 'Adding...' : 'Add to Cart'}
           </button>
 
           <button
@@ -143,7 +161,7 @@ const ProductActions = ({ colors, stock, id }: ProductActionsProps) => {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="btn btn-warning flex-1 font-bold rounded-xl text-slate-900"
+            className="btn btn-primary flex-1 font-bold rounded-xl"
             disabled={stock <= 0}
           >
             Buy Now

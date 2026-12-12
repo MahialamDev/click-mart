@@ -1,8 +1,13 @@
 import axios from "axios";
 
+const serverOrigin =
+  process.env.APP_URL ??
+  (process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "http://localhost:3000");
+
 const axiosInstance = axios.create({
-  baseURL: "http://localhost:3000/api",
-  // baseURL: "https://click-mart-bd.vercel.app/api",
+  baseURL: typeof window === "undefined" ? `${serverOrigin}/api` : "/api",
   withCredentials: true,
 });
 

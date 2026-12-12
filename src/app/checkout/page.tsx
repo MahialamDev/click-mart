@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 import Image from 'next/image';
 import { 
@@ -54,7 +54,7 @@ interface CartItem {
 interface ApiCartItem {
   id: string;
   quantity: number;
-  color: string,
+  color: string | null,
   product: {
     id: string;
     title: string;
@@ -65,7 +65,8 @@ interface ApiCartItem {
   };
 }
 
-
+const onlineProviders = ['bkash', 'nagad', 'rocket', 'card'] as const;
+type OnlineProvider = (typeof onlineProviders)[number];
 
 const initialAddresses: Address[] = [
   {
@@ -96,24 +97,33 @@ export default function CheckoutPage() {
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
 
   const [orderItems, setOrderItems] = useState<CartItem[]>([]);
-const [cartLoading, setCartLoading] = useState(true);
+  const [cartLoading, setCartLoading] = useState(true);
+  const [cartError, setCartError] = useState(false);
+  const [cartReloadCount, setCartReloadCount] = useState(0);
+  const nextAddressId = useRef(0);
 
   const router = useRouter();
   
   const [addressForm, setAddressForm] = useState({
     title: 'Home',
-    name: reduxUser?.name || '',
-    phone: reduxUser?.phone || '',
+    name: '',
+    phone: '',
     city: 'Dhaka',
     fullAddress: '',
   });
 
   useEffect(() => {
+    let active = true;
+
   const getCart = async () => {
     try {
       setCartLoading(true);
+      setCartError(false);
 
       const res = await axiosInstance.get("/cart");
+      if (!res.data?.success) {
+        throw new Error(res.data?.message || "Unable to load cart.");
+      }
 
       const items = res.data?.data?.items || [];
 
@@ -129,30 +139,26 @@ const [cartLoading, setCartLoading] = useState(true);
         }),
       );
 
-      setOrderItems(formattedItems);
+      if (active) setOrderItems(formattedItems);
     } catch (error) {
       console.error("Failed to fetch cart:", error);
-      setOrderItems([]);
+      if (active) {
+        setCartError(true);
+        setOrderItems([]);
+      }
     } finally {
-      setCartLoading(false);
+      if (active) setCartLoading(false);
     }
   };
 
-  getCart();
-}, []);
-
-  useEffect(() => {
-    if (reduxUser) {
-      setAddressForm((prev) => ({
-        ...prev,
-        name: reduxUser.name || prev.name,
-        phone: reduxUser.phone || prev.phone,
-      }));
-    }
-  }, [reduxUser]);
+    void getCart();
+    return () => {
+      active = false;
+    };
+  }, [cartReloadCount]);
 
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'online'>('cod');
-  const [onlineProvider, setOnlineProvider] = useState<'bkash' | 'nagad' | 'rocket' | 'card'>('bkash');
+  const [onlineProvider, setOnlineProvider] = useState<OnlineProvider>('bkash');
 
   const subtotal = orderItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const deliveryCharge = 70;
@@ -170,7 +176,10 @@ const [cartLoading, setCartLoading] = useState(true);
         prev.map((addr) => (addr.id === editingAddressId ? { ...addr, ...addressForm } : addr))
       );
     } else {
-      const newAddr: Address = { id: `addr-${Date.now()}`, ...addressForm };
+      const newAddr: Address = {
+        id: `addr-new-${nextAddressId.current++}`,
+        ...addressForm,
+      };
       setAddresses((prev) => [...prev, newAddr]);
       setSelectedAddressId(newAddr.id);
     }
@@ -219,13 +228,23 @@ const [cartLoading, setCartLoading] = useState(true);
   };
 
   const handlePlaceOrder = () => {
+    if (cartLoading || cartError) {
+      toast.error('Please wait for your cart to load.');
+      return;
+    }
+
+    if (orderItems.length === 0) {
+      toast.error('Your cart is empty.');
+      return;
+    }
+
     const activeAddress = addresses.find((a) => a.id === selectedAddressId);
     if (!activeAddress) {
       toast.error('Please select a valid address.');
       return;
     }
     toast.success(`Order Placed Successfully via ${paymentMethod === 'cod' ? 'Cash on Delivery' : onlineProvider.toUpperCase()}!`);
-    router.push('/checkout/order-confirm/orderId=Du-441')
+    router.push('/checkout/order-confirm/Du-441')
   };
 
   return (
@@ -246,7 +265,7 @@ const [cartLoading, setCartLoading] = useState(true);
             {/* 1. Customer Info */}
             <div className="bg-base-100 border border-base-300 p-5 rounded-2xl space-y-4 shadow-sm">
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <User className="w-4 h-4 text-primary" /> Account Details
+                <User className="w-4 h-4 text-base-content/70" /> Account Details
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="p-3 bg-base-200 border border-base-300 rounded-xl space-y-1">
@@ -264,12 +283,12 @@ const [cartLoading, setCartLoading] = useState(true);
             <div className="bg-base-100 border border-base-300 p-5 rounded-2xl space-y-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-primary" /> Shipping Address
+                  <MapPin className="w-4 h-4 text-base-content/70" /> Shipping Address
                 </h3>
                 <button
                   type="button"
                   onClick={openAddModal}
-                  className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+                  className="text-xs font-bold text-base-content hover:underline flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add New
                 </button>
@@ -293,7 +312,7 @@ const [cartLoading, setCartLoading] = useState(true);
                           {addr.title}
                         </span>
                         <div className="flex items-center gap-2">
-                          <button onClick={(e) => openEditModal(addr, e)} className="hover:text-primary p-1">
+                          <button onClick={(e) => openEditModal(addr, e)} className="hover:text-base-content p-1">
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button onClick={(e) => handleDeleteAddress(addr.id, e)} className="hover:text-error p-1">
@@ -304,14 +323,14 @@ const [cartLoading, setCartLoading] = useState(true);
 
                       <p className="text-xs font-bold mb-1">{addr.name}</p>
                       <p className="text-[11px] text-base-content/70 flex items-center gap-1 mb-1">
-                        <Phone className="w-3 h-3 text-primary shrink-0" /> {addr.phone}
+                        <Phone className="w-3 h-3 text-base-content/70 shrink-0" /> {addr.phone}
                       </p>
                       <p className="text-[11px] text-base-content/70 line-clamp-2 leading-relaxed">
                         {addr.fullAddress}, {addr.city}
                       </p>
 
                       {isSelected && (
-                        <CheckCircle2 className="absolute bottom-3 right-3 w-4 h-4 text-primary" />
+                        <CheckCircle2 className="absolute bottom-3 right-3 w-4 h-4 text-base-content" />
                       )}
                     </div>
                   );
@@ -322,7 +341,7 @@ const [cartLoading, setCartLoading] = useState(true);
             {/* 3. Payment Method */}
             <div className="bg-base-100 border border-base-300 p-5 rounded-2xl space-y-4 shadow-sm">
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-primary" /> Payment Method
+                <CreditCard className="w-4 h-4 text-base-content/70" /> Payment Method
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -334,7 +353,7 @@ const [cartLoading, setCartLoading] = useState(true);
                       : 'bg-base-200 border-base-300 text-base-content/70'
                   }`}
                 >
-                  <Truck className="w-5 h-5 text-primary shrink-0" />
+                  <Truck className="w-5 h-5 text-base-content/70 shrink-0" />
                   <div>
                     <p className="text-xs font-bold text-base-content">Cash on Delivery</p>
                     <p className="text-[10px] text-base-content/60">Pay cash when product arrives</p>
@@ -349,7 +368,7 @@ const [cartLoading, setCartLoading] = useState(true);
                       : 'bg-base-200 border-base-300 text-base-content/70'
                   }`}
                 >
-                  <CreditCard className="w-5 h-5 text-primary shrink-0" />
+                  <CreditCard className="w-5 h-5 text-base-content/70 shrink-0" />
                   <div>
                     <p className="text-xs font-bold text-base-content">Online Payment</p>
                     <p className="text-[10px] text-base-content/60">bKash, Nagad, Rocket, Card</p>
@@ -361,23 +380,18 @@ const [cartLoading, setCartLoading] = useState(true);
                 <div className="pt-3 border-t border-base-300 space-y-2">
                   <p className="text-xs font-bold">Select Online Gateway:</p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {[
-                      { id: 'bkash', name: 'bKash' },
-                      { id: 'nagad', name: 'Nagad' },
-                      { id: 'rocket', name: 'Rocket' },
-                      { id: 'card', name: 'Card' },
-                    ].map((provider) => (
+                    {onlineProviders.map((provider) => (
                       <button
-                        key={provider.id}
+                        key={provider}
                         type="button"
-                        onClick={() => setOnlineProvider(provider.id as any)}
+                        onClick={() => setOnlineProvider(provider)}
                         className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                          onlineProvider === provider.id
+                          onlineProvider === provider
                             ? 'border-primary bg-primary text-primary-content'
                             : 'border-base-300 bg-base-200 text-base-content/70'
                         }`}
                       >
-                        {provider.name}
+                        {provider === 'bkash' ? 'bKash' : provider === 'nagad' ? 'Nagad' : provider === 'rocket' ? 'Rocket' : 'Card'}
                       </button>
                     ))}
                   </div>
@@ -393,19 +407,34 @@ const [cartLoading, setCartLoading] = useState(true);
             {/* Ordered Items Preview List */}
             <div className="bg-base-100 border border-base-300 p-5 rounded-2xl space-y-4 shadow-sm">
               <h3 className="font-bold text-sm border-b border-base-300 pb-3 flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-primary" /> Items in Order ({orderItems.length})
+                <ShoppingBag className="w-4 h-4 text-base-content/70" /> Items in Order ({orderItems.length})
               </h3>
 
               <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
-                {orderItems.map((item) => (
+                {cartLoading ? (
+                  <p role="status" className="text-sm text-base-content/60">Loading cart items...</p>
+                ) : cartError ? (
+                  <div role="alert" className="space-y-2">
+                    <p className="text-sm text-error">Cart items could not be loaded.</p>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => setCartReloadCount((count) => count + 1)}
+                    >
+                      Retry
+                    </button>
+                  </div>
+                ) : orderItems.length === 0 ? (
+                  <p className="text-sm text-base-content/60">Your cart is empty.</p>
+                ) : orderItems.map((item) => (
                   <div key={item.id} className="flex items-center gap-3 p-2 bg-base-200/50 rounded-xl border border-base-300">
                     <div className="relative w-14 h-14 bg-base-100 rounded-lg overflow-hidden shrink-0 border border-base-300">
-                      <Image src='https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80' alt={item.name} fill className="object-contain p-1" />
+                      <Image src={item.image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80'} alt={item.name} fill className="object-contain p-1" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <h4 className="font-bold text-xs truncate text-base-content">{item.name}</h4>
                       <p className="text-[10px] text-base-content/60">Qty: {item.quantity} | Color: {item.color}</p>
-                      <p className="text-xs font-extrabold text-primary pt-0.5">৳{item.price.toLocaleString()}</p>
+                      <p className="text-xs font-extrabold text-base-content pt-0.5">৳{item.price.toLocaleString()}</p>
                     </div>
                   </div>
                 ))}
@@ -427,12 +456,13 @@ const [cartLoading, setCartLoading] = useState(true);
                 </div>
                 <div className="flex justify-between border-t border-base-300 pt-3 text-sm font-black text-base-content">
                   <span>Grand Total</span>
-                  <span className="text-primary text-base">৳{grandTotal.toLocaleString()}</span>
+                  <span className="text-base-content text-base">৳{grandTotal.toLocaleString()}</span>
                 </div>
               </div>
 
               <button
                 onClick={handlePlaceOrder}
+                disabled={cartLoading || cartError || orderItems.length === 0}
                 className="btn btn-primary w-full text-primary-content font-black rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2"
               >
                 Confirm Order <ArrowRight className="w-4 h-4" />
@@ -440,7 +470,7 @@ const [cartLoading, setCartLoading] = useState(true);
 
               <div className="pt-2 text-[10px] text-base-content/60 space-y-1 border-t border-base-300">
                 <div className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-base-content/70 shrink-0" />
                   <span>Encrypted 100% Safe Checkout</span>
                 </div>
               </div>
@@ -453,13 +483,13 @@ const [cartLoading, setCartLoading] = useState(true);
 
       {/* Add / Edit Address Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-neutral/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-base-100 border border-base-300 rounded-2xl w-full max-w-lg p-6 space-y-5 relative text-base-content shadow-2xl">
             <div className="flex items-center justify-between border-b border-base-300 pb-3">
               <h3 className="text-sm font-bold">
                 {editingAddressId ? 'Edit Address' : 'Add New Address'}
               </h3>
-              <button onClick={closeModal} className="hover:text-primary">
+              <button onClick={closeModal} className="hover:text-base-content">
                 <X className="w-5 h-5" />
               </button>
             </div>

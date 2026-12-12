@@ -1,6 +1,4 @@
-import Image from "next/image";
-import { Star, ShoppingBag, Filter } from "lucide-react";
-import Link from "next/link";
+import { Filter } from "lucide-react";
 import axiosInstance from "@/Hooks/axiosInstance";
 import { Product } from "@/types/product";
 import ProductCard from "@/components/products/cards/ProductCard";
@@ -9,12 +7,14 @@ export const dynamic = "force-dynamic";
 
 export default async function ProductsPage() {
   let products: Product[] = [];
+  let loadError = false;
 
   try {
     const response = await axiosInstance.get("/products");
     products = response?.data?.data || [];
   } catch (error) {
     console.error("Failed to fetch products:", error);
+    loadError = true;
   }
 
   return (
@@ -47,7 +47,14 @@ export default async function ProductsPage() {
         </div>
 
         {/* Empty State */}
-        {products.length === 0 && (
+        {loadError ? (
+          <div role="alert" className="text-center py-20">
+            <h2 className="text-xl font-bold">Products could not be loaded</h2>
+            <p className="text-base-content/60 mt-2">
+              Please try again in a moment.
+            </p>
+          </div>
+        ) : products.length === 0 ? (
           <div className="text-center py-20">
             <h2 className="text-xl font-bold">
               No Products Found
@@ -57,7 +64,7 @@ export default async function ProductsPage() {
               Products will appear here once they are added.
             </p>
           </div>
-        )}
+        ) : null}
 
       </div>
     </div>

@@ -13,8 +13,9 @@ interface ProductGalleryProps {
 const ProductGallery = ({ images, title, discount }: ProductGalleryProps) => {
   const [selectedImage, setSelectedImage] = useState(0);
 
-  // const activeImage = images[selectedImage]?.url || '/placeholder-product.jpg';
-  const activeImage ='https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80';
+  const activeImage =
+    images[selectedImage]?.url ||
+    'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80';
 
   return (
     <div className="lg:col-span-6 space-y-4">
@@ -29,7 +30,7 @@ const ProductGallery = ({ images, title, discount }: ProductGalleryProps) => {
           className="object-contain p-4 transition-all duration-300"
         />
         {discount && (
-          <span className="absolute top-4 left-4 bg-red-500 text-white font-bold text-xs px-2.5 py-1 rounded-full">
+          <span className="absolute top-4 left-4 bg-error text-error-content font-bold text-xs px-2.5 py-1 rounded-full">
             {discount}
           </span>
         )}

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { 
   CheckCircle2, 
@@ -16,14 +16,18 @@ import { toast } from 'react-hot-toast';
 
 export default function ConfirmOrderThanksPage() {
   const params = useParams();
-  const router = useRouter();
 
   // URL route param extract
-  const orderId = params?.orderId ? decodeURIComponent(params.orderId as string) : 'N/A';
+  const orderId = typeof params.id === 'string' ? params.id : 'N/A';
 
-  const handleCopyOrderId = () => {
-    navigator.clipboard.writeText(orderId);
-    toast.success('Order ID copied to clipboard!');
+  const handleCopyOrderId = async () => {
+    try {
+      await navigator.clipboard.writeText(orderId);
+      toast.success('Order ID copied to clipboard!');
+    } catch (error) {
+      console.error('Failed to copy order ID:', error);
+      toast.error('Unable to copy order ID.');
+    }
   };
 
   return (
@@ -32,7 +36,7 @@ export default function ConfirmOrderThanksPage() {
         
         {/* Animated Success Icon Badge */}
         <div className="relative mx-auto w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center">
-          <CheckCircle2 className="w-12 h-12 text-primary animate-bounce" />
+          <CheckCircle2 className="w-12 h-12 text-success animate-bounce" />
         </div>
 
         {/* Header Heading */}
@@ -51,7 +55,7 @@ export default function ConfirmOrderThanksPage() {
             <span className="text-[10px] uppercase font-bold text-base-content/60 tracking-wider">
               Order Reference ID
             </span>
-            <p className="text-lg font-black text-primary font-mono">{orderId}</p>
+            <p className="text-lg font-black text-base-content font-mono">{orderId}</p>
           </div>
 
           <button
@@ -65,21 +69,21 @@ export default function ConfirmOrderThanksPage() {
         {/* Order Steps Status Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-left">
           <div className="bg-base-200/50 border border-base-300 p-3.5 rounded-xl space-y-1">
-            <div className="flex items-center gap-2 text-primary font-bold text-xs">
+            <div className="flex items-center gap-2 text-base-content/80 font-bold text-xs">
               <Clock className="w-4 h-4" /> Processing
             </div>
             <p className="text-[10px] text-base-content/70">Order verification in progress</p>
           </div>
 
           <div className="bg-base-200/50 border border-base-300 p-3.5 rounded-xl space-y-1">
-            <div className="flex items-center gap-2 text-primary font-bold text-xs">
+            <div className="flex items-center gap-2 text-base-content/80 font-bold text-xs">
               <PackageCheck className="w-4 h-4" /> Packaging
             </div>
             <p className="text-[10px] text-base-content/70">Preparing items for dispatch</p>
           </div>
 
           <div className="bg-base-200/50 border border-base-300 p-3.5 rounded-xl space-y-1">
-            <div className="flex items-center gap-2 text-primary font-bold text-xs">
+            <div className="flex items-center gap-2 text-base-content/80 font-bold text-xs">
               <Truck className="w-4 h-4" /> Shipping
             </div>
             <p className="text-[10px] text-base-content/70">Delivery within 2-3 days</p>
@@ -96,10 +100,10 @@ export default function ConfirmOrderThanksPage() {
           </Link>
 
           <Link
-            href={`/user/orders/${orderId}`}
+            href="/dashboard"
             className="btn btn-primary text-primary-content w-full sm:w-1/2 rounded-xl text-xs font-bold gap-2 uppercase tracking-wider"
           >
-            Track Parcel <ArrowRight className="w-4 h-4" />
+            Back to Dashboard <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 

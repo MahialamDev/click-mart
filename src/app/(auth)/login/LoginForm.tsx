@@ -41,8 +41,8 @@ const CustomInput = ({
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-sm font-medium text-gray-700">
-        {label} {required && <span className="text-red-500">*</span>}
+      <label className="block text-sm font-medium text-base-content">
+        {label} {required && <span className="text-error">*</span>}
       </label>
       <div className="relative">
         <input
@@ -57,14 +57,14 @@ const CustomInput = ({
               },
             }),
           })}
-          className="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-gray-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+          className="w-full px-4 py-2.5 bg-base-200 border border-base-300 rounded-xl text-base-content placeholder:text-base-content/50 text-sm focus:bg-base-100 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
         />
 
         {isPassword && (
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-3 text-gray-400 hover:text-gray-600 focus:outline-none"
+            className="absolute right-3 top-3 text-base-content/50 hover:text-base-content focus:outline-none"
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -73,7 +73,7 @@ const CustomInput = ({
 
       {/* Show Error Message */}
       {errors && errors[name] && (
-        <p className="text-xs text-red-500 font-medium">
+        <p className="text-xs text-error font-medium">
           {errors[name]?.message as string}
         </p>
       )}
@@ -103,13 +103,11 @@ const LoginForm = () => {
       await axiosInstance.post(`/auth/login`, data)
       // Login হওয়ার পর current user আনো
       const response = await axiosInstance.get("/auth/me");
-      console.log(response)
       
       dispatch(setUser(response.data.data));
       dispatch(setLoading(false));
       router.push(callbackUrl)
-    } catch (err) {
-      console.log(err)
+    } catch {
       setBtnLoading(false)
       toast.error("Invalid email or password");
     } finally { 
@@ -122,12 +120,12 @@ const LoginForm = () => {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-3xl border border-gray-100 shadow-xl">
+      <div className="max-w-md w-full space-y-8 bg-base-100 p-8 rounded-3xl border border-base-300 shadow-xl">
         {/* Header */}
         <div className="text-center space-y-2">
-          <h2 className="text-3xl font-extrabold text-gray-900">Welcome Back</h2>
-          <p className="text-sm text-gray-500">
-            Sign in to your <span className="text-blue-600 font-semibold">ClickMart</span> account
+          <h2 className="text-3xl font-extrabold text-base-content">Welcome Back</h2>
+          <p className="text-sm text-base-content/60">
+            Sign in to your <span className="text-secondary font-semibold">ClickMart</span> account
           </p>
         </div>
 
@@ -155,14 +153,14 @@ const LoginForm = () => {
 
           {/* Remember Me & Forgot Password */}
           <div className="flex items-center justify-between text-sm">
-            <label className="flex items-center gap-2 text-gray-600 cursor-pointer">
+            <label className="flex items-center gap-2 text-base-content/80 cursor-pointer">
               <input
                 type="checkbox"
-                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                className="checkbox checkbox-sm checkbox-primary border-base-300"
               />
               Remember me
             </label>
-            <a href="#" className="font-medium text-blue-600 hover:text-blue-500 transition-colors">
+            <a href="#" className="font-medium text-secondary hover:text-base-content transition-colors">
               Forgot password?
             </a>
           </div>
@@ -171,7 +169,7 @@ const LoginForm = () => {
           {/* Submit Button */}
           <button
             type="submit"
-            className={`w-full flex items-center justify-center gap-2 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-blue-500/25 transition-all duration-200 ${btnLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+            className={`btn btn-primary w-full flex items-center justify-center gap-2 py-3 px-4 font-semibold rounded-xl shadow-lg transition-all duration-200 ${btnLoading ? "opacity-50 cursor-not-allowed" : ""}`}
             disabled={btnLoading}
           >
             {btnLoading ? <p>Signing In </p> : <p>Sign In</p>}
@@ -181,9 +179,9 @@ const LoginForm = () => {
         </form>
 
         {/* Footer Link */}
-        <p className="text-center text-sm text-gray-500">
+        <p className="text-center text-sm text-base-content/60">
           Don&apos;t have an account?{' '}
-          <Link href="/register" className="font-semibold text-blue-600 hover:text-blue-500 transition-colors">
+          <Link href="/register" className="font-semibold text-secondary hover:text-base-content transition-colors">
             Create one now
           </Link>
         </p>

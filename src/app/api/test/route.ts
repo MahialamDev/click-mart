@@ -1,19 +1,11 @@
-import prisma from "@/lib/prisma";
+import { sendResponse, withErrorHandler } from "@/lib/api-response";
 
-export async function GET() {
-  try {
-    const users = await prisma.user.findMany();
-
-    return Response.json({
-      success: true,
-      data: users,
-    });
-  } catch (error) {
-    return Response.json({
-      success: false,
-      error,
-    });
-  }
-}
+export const GET = withErrorHandler(async () => {
+  return sendResponse({
+    success: true,
+    statusCode: 200,
+    message: "API is available.",
+  });
+});
 
 

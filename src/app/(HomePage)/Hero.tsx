@@ -26,7 +26,7 @@ const HeroSection = () => {
           
           {/* Left Sidebar Category Menu */}
           <div className="hidden lg:block lg:col-span-3 bg-base-100 rounded-xl shadow-sm border border-base-200 overflow-hidden">
-            <div className="bg-amber-400 text-slate-900 font-bold px-4 py-3.5 flex items-center gap-2 text-sm uppercase tracking-wider">
+            <div className="bg-primary text-primary-content font-bold px-4 py-3.5 flex items-center gap-2 text-sm uppercase tracking-wider">
               <Menu className="w-5 h-5" />
               <span>Shop By Categories</span>
             </div>
@@ -35,7 +35,7 @@ const HeroSection = () => {
                 <li key={idx}>
                   <Link
                     href="#"
-                    className="flex items-center justify-between px-4 py-2.5 hover:bg-base-200/60 hover:text-primary transition-colors"
+                    className="flex items-center justify-between px-4 py-2.5 hover:bg-base-200/60 hover:text-base-content transition-colors"
                   >
                     <span>{item}</span>
                     <ChevronRight className="w-4 h-4 text-base-content/40" />
@@ -48,7 +48,7 @@ const HeroSection = () => {
           {/* Right Main Banner Area */}
           <div className="lg:col-span-9 space-y-6">
             {/* Main Hero Slider Banner */}
-            <div className="relative rounded-2xl overflow-hidden bg-slate-950 text-white min-h-[360px] sm:min-h-[420px] flex items-center shadow-lg">
+            <div className="relative rounded-2xl overflow-hidden bg-secondary text-secondary-content min-h-[360px] sm:min-h-[420px] flex items-center shadow-lg">
               <Image
                 src="https://images.unsplash.com/photo-1593508512255-86ab42a8e620?auto=format&fit=crop&w=1200&q=80"
                 alt="VR Gaming Hero"
@@ -58,16 +58,16 @@ const HeroSection = () => {
                 className="object-cover object-left opacity-80"
               />
               <div className="relative z-10 p-8 sm:p-12 max-w-lg ml-auto text-right sm:text-left space-y-4">
-                <span className="text-amber-400 font-semibold text-sm uppercase tracking-wide">
+                <span className="text-primary font-semibold text-sm uppercase tracking-wide">
                   Limited Offer 40% Off
                 </span>
-                <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight">
+                <h1 className="text-3xl sm:text-5xl font-black text-secondary-content leading-tight">
                   Playing Video Game
                 </h1>
                 <div>
                   <Link
                     href="#shop"
-                    className="btn btn-warning text-slate-900 font-bold rounded-lg px-8 shadow-md"
+                    className="btn btn-primary font-bold rounded-lg px-8 shadow-md"
                   >
                     SHOP NOW
                   </Link>
@@ -78,7 +78,7 @@ const HeroSection = () => {
             {/* Bottom Promo Grid Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Promo Card 1 */}
-              <div className="relative rounded-xl overflow-hidden bg-amber-400 text-slate-900 p-6 flex items-center justify-between min-h-[140px] shadow-sm">
+              <div className="relative rounded-xl overflow-hidden bg-primary text-primary-content p-6 flex items-center justify-between min-h-[140px] shadow-sm">
                 <div className="space-y-1 max-w-[60%]">
                   <span className="text-xs font-bold uppercase tracking-wider opacity-80">
                     Extra 30% Off
@@ -98,9 +98,9 @@ const HeroSection = () => {
               </div>
 
               {/* Promo Card 2 */}
-              <div className="relative rounded-xl overflow-hidden bg-slate-800 text-white p-6 flex items-center justify-between min-h-[140px] shadow-sm">
+              <div className="relative rounded-xl overflow-hidden bg-secondary text-secondary-content p-6 flex items-center justify-between min-h-[140px] shadow-sm">
                 <div className="space-y-1 max-w-[60%]">
-                  <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-primary uppercase tracking-wider">
                     Extra 25% Off
                   </span>
                   <h3 className="text-lg font-extrabold leading-snug">

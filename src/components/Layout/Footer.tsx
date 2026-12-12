@@ -17,39 +17,39 @@ const Footer = () => {
   }
 
   return (
-    <footer className="bg-slate-950 text-slate-300 font-sans border-t border-slate-800">
+    <footer className="bg-secondary text-secondary-content font-sans border-t border-secondary-content/20">
       
       {/* Top Feature Highlights Bar */}
-      <div className="bg-slate-900 border-b border-slate-800 py-6">
+      <div className="bg-secondary-content/10 border-b border-secondary-content/20 py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center md:text-left">
             <div className="flex items-center justify-center md:justify-start gap-4">
-              <div className="p-3 bg-amber-400/10 text-amber-400 rounded-xl">
+              <div className="p-3 bg-primary/10 text-primary rounded-xl">
                 <Truck className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="font-bold text-white text-sm">Free Express Shipping</h4>
-                <p className="text-xs text-slate-400">On all orders over $99</p>
+                <h4 className="font-bold text-secondary-content text-sm">Free Express Shipping</h4>
+                <p className="text-xs text-secondary-content/60">On all orders over $99</p>
               </div>
             </div>
 
             <div className="flex items-center justify-center md:justify-start gap-4">
-              <div className="p-3 bg-amber-400/10 text-amber-400 rounded-xl">
+              <div className="p-3 bg-primary/10 text-primary rounded-xl">
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="font-bold text-white text-sm">Genuine Warranty</h4>
-                <p className="text-xs text-slate-400">100% authentic electronic products</p>
+                <h4 className="font-bold text-secondary-content text-sm">Genuine Warranty</h4>
+                <p className="text-xs text-secondary-content/60">100% authentic electronic products</p>
               </div>
             </div>
 
             <div className="flex items-center justify-center md:justify-start gap-4">
-              <div className="p-3 bg-amber-400/10 text-amber-400 rounded-xl">
+              <div className="p-3 bg-primary/10 text-primary rounded-xl">
                 <RotateCcw className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="font-bold text-white text-sm">7-Day Easy Return</h4>
-                <p className="text-xs text-slate-400">Hassle-free replacement policy</p>
+                <h4 className="font-bold text-secondary-content text-sm">7-Day Easy Return</h4>
+                <p className="text-xs text-secondary-content/60">Hassle-free replacement policy</p>
               </div>
             </div>
           </div>
@@ -62,25 +62,25 @@ const Footer = () => {
           
           {/* Brand Info */}
           <div className="sm:col-span-2 space-y-4">
-            <Link href="/" className="text-2xl font-black tracking-tight text-white flex items-center gap-1">
-              Elect<span className="text-amber-400">box</span>
+            <Link href="/" className="text-2xl font-black tracking-tight text-secondary-content flex items-center gap-1">
+              Elect<span className="text-primary">box</span>
             </Link>
-            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
+            <p className="text-xs sm:text-sm text-secondary-content/60 leading-relaxed max-w-sm">
               Your trusted destination for premium electronics, smart gadgets, wireless gear, and accessories.
             </p>
             
             {/* Social Icons */}
             <div className="flex space-x-3 pt-2">
-              <a href="#" className="h-9 w-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-300 hover:bg-amber-400 hover:text-slate-950 transition-all">
+              <a href="#" className="h-9 w-9 rounded-xl bg-secondary-content/10 flex items-center justify-center text-secondary-content/80 hover:bg-primary hover:text-primary-content transition-all">
                 <FaFacebookF className="h-4 w-4" />
               </a>
-              <a href="#" className="h-9 w-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-300 hover:bg-amber-400 hover:text-slate-950 transition-all">
+              <a href="#" className="h-9 w-9 rounded-xl bg-secondary-content/10 flex items-center justify-center text-secondary-content/80 hover:bg-primary hover:text-primary-content transition-all">
                 <FaTwitter className="h-4 w-4" />
               </a>
-              <a href="#" className="h-9 w-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-300 hover:bg-amber-400 hover:text-slate-950 transition-all">
+              <a href="#" className="h-9 w-9 rounded-xl bg-secondary-content/10 flex items-center justify-center text-secondary-content/80 hover:bg-primary hover:text-primary-content transition-all">
                 <FaInstagram className="h-4 w-4" />
               </a>
-              <a href="#" className="h-9 w-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-300 hover:bg-amber-400 hover:text-slate-950 transition-all">
+              <a href="#" className="h-9 w-9 rounded-xl bg-secondary-content/10 flex items-center justify-center text-secondary-content/80 hover:bg-primary hover:text-primary-content transition-all">
                 <FaLinkedinIn className="h-4 w-4" />
               </a>
             </div>
@@ -88,32 +88,32 @@ const Footer = () => {
 
           {/* Quick Links */}
           <div className="space-y-3">
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">Quick Navigation</h3>
+            <h3 className="text-xs font-bold text-secondary-content uppercase tracking-wider">Quick Navigation</h3>
             <ul className="space-y-2 text-xs font-medium">
-              <li><Link href="/" className="hover:text-amber-400 transition-colors">Home</Link></li>
-              <li><Link href="/products" className="hover:text-amber-400 transition-colors">All Products</Link></li>
-              <li><Link href="/categories" className="hover:text-amber-400 transition-colors">Shop by Categories</Link></li>
-              <li><Link href="/hot-deals" className="hover:text-amber-400 transition-colors">Hot Deals & Flash Sale</Link></li>
-              <li><Link href="/cart" className="hover:text-amber-400 transition-colors">Shopping Cart</Link></li>
+              <li><Link href="/" className="hover:text-primary transition-colors">Home</Link></li>
+              <li><Link href="/products" className="hover:text-primary transition-colors">All Products</Link></li>
+              <li><Link href="/categories" className="hover:text-primary transition-colors">Shop by Categories</Link></li>
+              <li><Link href="/hot-deals" className="hover:text-primary transition-colors">Hot Deals & Flash Sale</Link></li>
+              <li><Link href="/cart" className="hover:text-primary transition-colors">Shopping Cart</Link></li>
             </ul>
           </div>
 
           {/* Customer Care */}
           <div className="space-y-3">
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">Customer Support</h3>
+            <h3 className="text-xs font-bold text-secondary-content uppercase tracking-wider">Customer Support</h3>
             <ul className="space-y-2 text-xs font-medium">
-              <li><Link href="/contact" className="hover:text-amber-400 transition-colors">Contact Us</Link></li>
-              <li><a href="#" className="hover:text-amber-400 transition-colors">Order Tracking</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition-colors">Shipping & Delivery Info</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition-colors">Return Policy</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition-colors">Terms & Privacy Policy</a></li>
+              <li><Link href="/contact" className="hover:text-primary transition-colors">Contact Us</Link></li>
+              <li><a href="#" className="hover:text-primary transition-colors">Order Tracking</a></li>
+              <li><a href="#" className="hover:text-primary transition-colors">Shipping & Delivery Info</a></li>
+              <li><a href="#" className="hover:text-primary transition-colors">Return Policy</a></li>
+              <li><a href="#" className="hover:text-primary transition-colors">Terms & Privacy Policy</a></li>
             </ul>
           </div>
 
           {/* Newsletter Subscription */}
           <div className="space-y-3 sm:col-span-2 lg:col-span-1">
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">Newsletter</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <h3 className="text-xs font-bold text-secondary-content uppercase tracking-wider">Newsletter</h3>
+            <p className="text-xs text-secondary-content/60 leading-relaxed">
               Get weekly updates on exclusive gadget deals and tech trends.
             </p>
             <form onSubmit={(e) => e.preventDefault()} className="space-y-2">
@@ -121,11 +121,11 @@ const Footer = () => {
                 <input
                   type="email"
                   placeholder="Enter email address"
-                  className="w-full px-3 py-2 pr-10 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                  className="w-full px-3 py-2 pr-10 bg-secondary-content/10 border border-secondary-content/20 rounded-xl text-xs text-secondary-content placeholder:text-secondary-content/50 focus:outline-none focus:ring-1 focus:ring-primary"
                 />
                 <button
                   type="submit"
-                  className="absolute right-1 top-1 bottom-1 px-3 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold rounded-lg transition-colors flex items-center justify-center"
+                  className="absolute right-1 top-1 bottom-1 px-3 bg-primary hover:bg-primary/90 text-primary-content font-bold rounded-lg transition-colors flex items-center justify-center"
                 >
                   <Send className="h-3.5 w-3.5" />
                 </button>
@@ -136,30 +136,30 @@ const Footer = () => {
         </div>
 
         {/* Address & Contact Strip */}
-        <div className="mt-10 pt-8 border-t border-slate-900 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-400">
+        <div className="mt-10 pt-8 border-t border-secondary-content/20 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-secondary-content/60">
           <div className="flex items-center gap-3">
-            <MapPin className="h-4 w-4 text-amber-400 shrink-0" />
+            <MapPin className="h-4 w-4 text-primary shrink-0" />
             <span>Jamalpur, Bangladesh</span>
           </div>
           <div className="flex items-center gap-3">
-            <Phone className="h-4 w-4 text-amber-400 shrink-0" />
+            <Phone className="h-4 w-4 text-primary shrink-0" />
             <span>+880 1234-567890</span>
           </div>
           <div className="flex items-center gap-3">
-            <Mail className="h-4 w-4 text-amber-400 shrink-0" />
+            <Mail className="h-4 w-4 text-primary shrink-0" />
             <span>support@electbox.com</span>
           </div>
         </div>
       </div>
 
       {/* Bottom Copyright Bar */}
-      <div className="bg-slate-950 py-4 border-t border-slate-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
-          <p>© {new Date().getFullYear()} Electbox Inc. All rights reserved.</p>
+      <div className="bg-secondary py-4 border-t border-secondary-content/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-secondary-content/50 gap-2">
+          <p>© {new Date().getUTCFullYear()} Electbox Inc. All rights reserved.</p>
           <div className="flex space-x-4">
-            <a href="#" className="hover:text-slate-400 transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-slate-400 transition-colors">Terms of Service</a>
-            <a href="#" className="hover:text-slate-400 transition-colors">Cookies</a>
+            <a href="#" className="hover:text-secondary-content transition-colors">Privacy Policy</a>
+            <a href="#" className="hover:text-secondary-content transition-colors">Terms of Service</a>
+            <a href="#" className="hover:text-secondary-content transition-colors">Cookies</a>
           </div>
         </div>
       </div>

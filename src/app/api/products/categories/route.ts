@@ -1,4 +1,6 @@
 import prisma from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
+import { sendErrorResponse, sendResponse, withErrorHandler } from "@/lib/api-response";
 
 
 
@@ -6,7 +8,7 @@ import prisma from "@/lib/prisma";
 // GET CATEGORIES
 // ==========================================
 
-export async function GET() {
+export const GET = withErrorHandler(async () => {
   try {
 
 
@@ -20,33 +22,39 @@ export async function GET() {
       },
     });
 
-    return Response.json(
-      {
-        success: true,
-        message: "Categories fetched successfully.",
-        data: categories,
-      },
-      { status: 200 }
-    );
+    return sendResponse({
+      success: true,
+      statusCode: 200,
+      message: "Categories fetched successfully.",
+      data: categories,
+    });
   } catch (error) {
-    console.error("GET CATEGORIES ERROR:", error);
-
-    return Response.json(
-      {
-        success: false,
-        message: "Failed to fetch categories.",
-      },
-      { status: 500 }
-    );
+    return sendErrorResponse(error);
   }
-}
+});
 
 // ==========================================
 // POST CATEGORY
 // ==========================================
 
-export async function POST(request: Request) {
+export const POST = withErrorHandler(async (request: Request) => {
   try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) {
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Unauthorized",
+      });
+    }
+    if (currentUser.role !== "ADMIN") {
+      return sendResponse({
+        success: false,
+        statusCode: 403,
+        message: "Forbidden",
+      });
+    }
+
     const body = await request.json();
 
     const {
@@ -61,13 +69,11 @@ export async function POST(request: Request) {
     // ==============================
 
     if (!name || !slug) {
-      return Response.json(
-        {
-          success: false,
-          message: "Name and slug are required.",
-        },
-        { status: 400 }
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 400,
+        message: "Name and slug are required.",
+      });
     }
 
     // ==============================
@@ -88,13 +94,11 @@ export async function POST(request: Request) {
     });
 
     if (existingCategory) {
-      return Response.json(
-        {
-          success: false,
-          message: "Category with this name or slug already exists.",
-        },
-        { status: 409 }
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 409,
+        message: "Category with this name or slug already exists.",
+      });
     }
 
     // ==============================
@@ -110,23 +114,13 @@ export async function POST(request: Request) {
       },
     });
 
-    return Response.json(
-      {
-        success: true,
-        message: "Category created successfully.",
-        data: category,
-      },
-      { status: 201 }
-    );
+    return sendResponse({
+      success: true,
+      statusCode: 201,
+      message: "Category created successfully.",
+      data: category,
+    });
   } catch (error) {
-    console.error("CREATE CATEGORY ERROR:", error);
-
-    return Response.json(
-      {
-        success: false,
-        message: "Failed to create category.",
-      },
-      { status: 500 }
-    );
+    return sendErrorResponse(error);
   }
-}
+});

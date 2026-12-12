@@ -24,7 +24,7 @@ const ProductTabs = ({
           onClick={() => setActiveTab('description')}
           className={`pb-4 text-sm font-bold border-b-2 transition-colors ${
             activeTab === 'description'
-              ? 'border-primary text-primary'
+              ? 'border-primary text-base-content'
               : 'border-transparent text-base-content/60 hover:text-base-content'
           }`}
         >
@@ -35,7 +35,7 @@ const ProductTabs = ({
           onClick={() => setActiveTab('reviews')}
           className={`pb-4 text-sm font-bold border-b-2 transition-colors ${
             activeTab === 'reviews'
-              ? 'border-primary text-primary'
+              ? 'border-primary text-base-content'
               : 'border-transparent text-base-content/60 hover:text-base-content'
           }`}
         >

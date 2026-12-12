@@ -19,7 +19,8 @@ interface ProductCardProps {
 
 const ProductCard = ({ product }: ProductCardProps) => {
   const image = product.images?.[0]?.url;
-  const profit = product.price - product.costPrice;
+  const profit =
+    product.costPrice == null ? null : product.price - product.costPrice;
 
   return (
     <>
@@ -76,10 +77,11 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
           {/* Price */}
           <div className="flex items-end gap-2">
-            <span className="text-xl font-bold text-primary">
+            <span className="text-xl font-bold text-base-content">
               ৳{product.price}
             </span>
-            {product.originalPrice > product.price && (
+            {product.originalPrice != null &&
+              product.originalPrice > product.price && (
               <span className="text-xs text-base-content/50 line-through">
                 ৳{product.originalPrice}
               </span>
@@ -90,16 +92,18 @@ const ProductCard = ({ product }: ProductCardProps) => {
           <div className="grid grid-cols-2 gap-2.5 border-y border-base-300 py-3.5 text-xs">
             <div>
               <p className="opacity-60">Cost Price</p>
-              <p className="font-semibold">৳{product.costPrice}</p>
+              <p className="font-semibold">
+                {product.costPrice == null ? "N/A" : `৳${product.costPrice}`}
+              </p>
             </div>
             <div>
               <p className="opacity-60">Profit / Item</p>
               <p
                 className={`font-semibold ${
-                  profit > 0 ? "text-success" : "text-error"
+                  profit != null && profit > 0 ? "text-success" : "text-error"
                 }`}
               >
-                ৳{profit}
+                {profit == null ? "N/A" : `৳${profit}`}
               </p>
             </div>
             <div>
@@ -128,16 +132,20 @@ const ProductCard = ({ product }: ProductCardProps) => {
             >
               <Eye size={16} />
             </Link>
-            <Link
-              href={`/dashboard/products/edit/${product.id}`}
+            <button
+              type="button"
+              disabled
+              title="Product editing is not available yet"
               className="btn btn-primary btn-sm"
             >
               <Edit size={16} />
               Edit
-            </Link>
+            </button>
             <button
-              className="btn btn-error btn-sm text-white"
+              className="btn btn-error btn-sm"
               type="button"
+              disabled
+              title="Product deletion is not available yet"
             >
               <Trash2 size={16} />
             </button>
@@ -205,8 +213,9 @@ const ProductCard = ({ product }: ProductCardProps) => {
           <div>
             <p className="text-xs opacity-50">Selling Price</p>
             <div className="flex items-baseline gap-1.5">
-              <span className="font-bold text-primary text-base">৳{product.price}</span>
-              {product.originalPrice > product.price && (
+              <span className="font-bold text-base-content text-base">৳{product.price}</span>
+              {product.originalPrice != null &&
+                product.originalPrice > product.price && (
                 <span className="text-xs text-base-content/50 line-through">
                   ৳{product.originalPrice}
                 </span>
@@ -216,10 +225,14 @@ const ProductCard = ({ product }: ProductCardProps) => {
           <div>
             <p className="text-xs opacity-50">Profit/Cost</p>
             <p className="text-xs font-semibold">
-              <span className={profit > 0 ? "text-success" : "text-error"}>
-                +৳{profit}
+              <span
+                className={profit != null && profit > 0 ? "text-success" : "text-error"}
+              >
+                {profit == null ? "N/A" : `${profit > 0 ? "+" : ""}৳${profit}`}
               </span>{" "}
-              <span className="opacity-40">/ ৳{product.costPrice}</span>
+              <span className="opacity-40">
+                / {product.costPrice == null ? "N/A" : `৳${product.costPrice}`}
+              </span>
             </p>
           </div>
         </div>
@@ -239,17 +252,19 @@ const ProductCard = ({ product }: ProductCardProps) => {
             >
               <Eye size={18} />
             </Link>
-            <Link
-              href={`/dashboard/products/edit/${product.id}`}
+            <button
+              type="button"
+              disabled
+              title="Product editing is not available yet"
               className="btn btn-primary btn-square btn-sm"
-              title="Edit Product"
             >
               <Edit size={16} />
-            </Link>
+            </button>
             <button
-              className="btn btn-error btn-square btn-sm text-white"
+              className="btn btn-error btn-square btn-sm"
               type="button"
-              title="Delete Product"
+              disabled
+              title="Product deletion is not available yet"
             >
               <Trash2 size={16} />
             </button>

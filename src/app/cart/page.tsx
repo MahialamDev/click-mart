@@ -23,7 +23,7 @@ interface CartItem {
   productId: string;
   title: string;
   price: number;
-  originalPrice: number;
+  originalPrice: number | null;
   image: string | null;
   quantity: number;
   sku: string;
@@ -33,12 +33,13 @@ interface CartItem {
 interface ApiCartItem {
   id: string;
   quantity: number;
+  color: string | null;
 
   product: {
     id: string;
     title: string;
     price: number;
-    originalPrice: number;
+    originalPrice: number | null;
     sku: string;
 
     images: {
@@ -56,61 +57,111 @@ export default function CartPage() {
   const [couponApplied, setCouponApplied] = useState(false);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
+  const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
+  const [removingItemId, setRemovingItemId] = useState<string | null>(null);
 
- useEffect(() => {
-  const getCart = async () => {
-    try {
-      setLoading(true)
-      const res = await axiosInstance.get("/cart");
+  useEffect(() => {
+    let active = true;
 
-      const items = res.data.data.items || [];
+    const getCart = async () => {
+      try {
+        setLoading(true);
+        setLoadError(false);
+        const response = await axiosInstance.get("/cart");
+        if (!response.data?.success) {
+          throw new Error(response.data?.message || "Unable to load cart.");
+        }
 
-      const formattedItems: CartItem[] = items.map((item: ApiCartItem) => ({
-        id: item.id,
-        productId: item.product.id,
-        title: item.product.title,
-        price: item.product.price,
-        originalPrice: item.product.originalPrice,
-        image: item.product.images?.[0]?.url || null,
-        quantity: item.quantity,
-        sku: item.product.sku,
-      }));
+        const items: ApiCartItem[] = response.data.data?.items || [];
+        const formattedItems: CartItem[] = items.map((item) => ({
+          id: item.id,
+          productId: item.product.id,
+          title: item.product.title,
+          price: item.product.price,
+          originalPrice: item.product.originalPrice,
+          image: item.product.images?.[0]?.url || null,
+          quantity: item.quantity,
+          sku: item.product.sku,
+          color: item.color || undefined,
+        }));
 
-      setCartItems(formattedItems);
-    } catch (error) {
-      console.error("Failed to fetch cart:", error);
-      setCartItems([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+        if (active) setCartItems(formattedItems);
+      } catch (error) {
+        console.error("Failed to fetch cart:", error);
+        if (active) {
+          setLoadError(true);
+          setCartItems([]);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
 
-  getCart();
-}, []);
+    void getCart();
+    return () => {
+      active = false;
+    };
+  }, [reloadCount]);
   // Delivery Charges (BDT)
   const deliveryCharge = deliveryZone === 'inside' ? 70 : 130;
 
   // Quantity Handler
-  const handleQuantity = (id: string, type: 'inc' | 'dec') => {
-    setCartItems(prev =>
-      prev.map(item => {
-        if (item.id === id) {
-          const newQty = type === 'inc' ? item.quantity + 1 : Math.max(1, item.quantity - 1);
-          return { ...item, quantity: newQty };
-        }
-        return item;
-      })
-    );
+  const handleQuantity = async (id: string, type: 'inc' | 'dec') => {
+    const item = cartItems.find((cartItem) => cartItem.id === id);
+    if (!item || updatingItemId || removingItemId) return;
+
+    const quantity =
+      type === 'inc' ? item.quantity + 1 : Math.max(1, item.quantity - 1);
+    if (quantity === item.quantity) return;
+
+    setUpdatingItemId(id);
+    try {
+      const response = await axiosInstance.patch("/cart", { id, quantity });
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Unable to update quantity.");
+      }
+      setCartItems((currentItems) =>
+        currentItems.map((cartItem) =>
+          cartItem.id === id ? { ...cartItem, quantity } : cartItem,
+        ),
+      );
+    } catch (error) {
+      console.error("Failed to update cart quantity:", error);
+      toast.error("Unable to update quantity.");
+    } finally {
+      setUpdatingItemId(null);
+    }
   };
 
   // Remove Item Handler
-  const removeItem = (id: string) => {
-    axiosInstance.delete(`/cart?id=${id}`)
+  const removeItem = async (id: string) => {
+    if (updatingItemId || removingItemId) return;
+    setRemovingItemId(id);
+    try {
+      const response = await axiosInstance.delete(`/cart?id=${encodeURIComponent(id)}`);
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Unable to remove item.");
+      }
+      setCartItems((currentItems) =>
+        currentItems.filter((cartItem) => cartItem.id !== id),
+      );
+    } catch (error) {
+      console.error("Failed to remove cart item:", error);
+      toast.error("Unable to remove item from cart.");
+    } finally {
+      setRemovingItemId(null);
+    }
   };
 
   // Calculations
   const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const totalSavings = cartItems.reduce((acc, item) => acc + (item.originalPrice - item.price) * item.quantity, 0);
+  const totalSavings = cartItems.reduce(
+    (acc, item) =>
+      acc + Math.max(0, (item.originalPrice ?? item.price) - item.price) * item.quantity,
+    0,
+  );
   const grandTotal = subtotal + deliveryCharge - discount;
 
   // Coupon Apply
@@ -127,7 +178,24 @@ export default function CartPage() {
   if (loading) {
   return (
     <div className="bg-base-200 min-h-screen flex items-center justify-center">
-      <span className="loading loading-spinner loading-lg text-primary"></span>
+      <span className="loading loading-spinner loading-lg text-base-content/60"></span>
+    </div>
+  );
+}
+
+if (loadError) {
+  return (
+    <div className="bg-base-200 min-h-screen py-16 flex items-center justify-center">
+      <div role="alert" className="text-center space-y-4">
+        <p>We could not load your cart. Please try again.</p>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => setReloadCount((count) => count + 1)}
+        >
+          Retry
+        </button>
+      </div>
     </div>
   );
 }
@@ -136,7 +204,7 @@ export default function CartPage() {
     return (
       <div className="bg-base-200 min-h-screen py-16 flex items-center justify-center font-sans text-base-content">
         <div className="text-center space-y-4 max-w-md px-4">
-          <div className="w-20 h-20 bg-base-100 border border-base-300 rounded-full flex items-center justify-center mx-auto text-primary">
+          <div className="w-20 h-20 bg-base-100 border border-base-300 rounded-full flex items-center justify-center mx-auto text-base-content/70">
             <ShoppingBag className="w-10 h-10" />
           </div>
           <h2 className="text-2xl font-black">Your Shopping Cart is Empty!</h2>
@@ -157,9 +225,9 @@ export default function CartPage() {
         <div className="flex items-center justify-between border-b border-base-300 pb-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-black">Shopping Cart</h1>
-            <p className="text-xs text-base-content/70 mt-1">You have <span className="text-primary font-bold">{cartItems.length} items</span> in your cart</p>
+            <p className="text-xs text-base-content/70 mt-1">You have <span className="text-base-content font-bold">{cartItems.length} items</span> in your cart</p>
           </div>
-          <Link href="/products" className="text-xs font-bold text-primary hover:underline flex items-center gap-1">
+          <Link href="/products" className="text-xs font-bold text-base-content hover:underline flex items-center gap-1">
             Continue Shopping <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -168,10 +236,10 @@ export default function CartPage() {
         <div className="bg-base-100 border border-base-300 p-4 rounded-2xl space-y-2 shadow-sm">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-base-content flex items-center gap-1.5">
-              <Truck className="w-4 h-4 text-primary" /> 
+              <Truck className="w-4 h-4 text-base-content/70" />
               {subtotal >= 10000 ? 'Congrats! You unlocked FREE Shipping!' : `Add ৳${(10000 - subtotal).toLocaleString()} more for FREE Express Shipping!`}
             </span>
-            <span className="font-bold text-primary">{Math.min(100, Math.round((subtotal / 10000) * 100))}%</span>
+            <span className="font-bold text-base-content">{Math.min(100, Math.round((subtotal / 10000) * 100))}%</span>
           </div>
           <div className="w-full h-2 bg-base-200 rounded-full overflow-hidden">
             <div 
@@ -193,14 +261,16 @@ export default function CartPage() {
                 {/* Product Info */}
                 <div className="flex items-center gap-4 w-full sm:w-auto">
                   <div className="relative w-20 h-20 bg-base-200 rounded-xl overflow-hidden shrink-0 border border-base-300">
-                    <Image src='https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80' alt={item.title} fill className="object-contain p-2" />
+                    <Image src={item.image || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80'} alt={item.title} fill className="object-contain p-2" />
                   </div>
                   <div className="space-y-1">
                     <h4 className="font-bold text-xs sm:text-sm text-base-content line-clamp-1">{item.title}</h4>
                     <p className="text-[11px] text-base-content/70">Color: <span className="text-base-content font-medium">{item.color}</span> | SKU: {item.sku}</p>
                     <div className="flex items-baseline gap-2 pt-0.5">
-                      <span className="text-sm font-bold text-primary">৳{item.price.toLocaleString()}</span>
-                      <span className="text-xs text-base-content/50 line-through">৳{item.originalPrice.toLocaleString()}</span>
+                      <span className="text-sm font-bold text-base-content">৳{item.price.toLocaleString()}</span>
+                      {item.originalPrice != null && item.originalPrice > item.price && (
+                        <span className="text-xs text-base-content/50 line-through">৳{item.originalPrice.toLocaleString()}</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -210,14 +280,18 @@ export default function CartPage() {
                   <div className="flex items-center border border-base-300 rounded-xl bg-base-200">
                     <button 
                       onClick={() => handleQuantity(item.id, 'dec')} 
-                      className="p-1.5 hover:text-primary text-base-content/70 transition-colors"
+                      className="p-1.5 hover:text-base-content text-base-content/70 transition-colors"
+                      disabled={Boolean(updatingItemId || removingItemId)}
+                      aria-label={`Decrease quantity of ${item.title}`}
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
                     <span className="px-3 text-xs font-bold text-base-content">{item.quantity}</span>
                     <button 
                       onClick={() => handleQuantity(item.id, 'inc')} 
-                      className="p-1.5 hover:text-primary text-base-content/70 transition-colors"
+                      className="p-1.5 hover:text-base-content text-base-content/70 transition-colors"
+                      disabled={Boolean(updatingItemId || removingItemId)}
+                      aria-label={`Increase quantity of ${item.title}`}
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -230,6 +304,8 @@ export default function CartPage() {
                   <button 
                     onClick={() => removeItem(item.id)} 
                     className="p-2 text-base-content/50 hover:text-error hover:bg-error/10 rounded-xl transition-all"
+                    disabled={Boolean(removingItemId || updatingItemId)}
+                    aria-label={`Remove ${item.title} from cart`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -253,14 +329,14 @@ export default function CartPage() {
               {/* Delivery Zone Selector */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-base-content/80 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-primary" /> Delivery Location
+                  <MapPin className="w-3.5 h-3.5 text-base-content/70" /> Delivery Location
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => setDeliveryZone('inside')}
                     className={`py-2 px-3 text-xs rounded-xl border font-semibold text-center transition-all ${
                       deliveryZone === 'inside'
-                        ? 'border-primary bg-primary/10 text-primary'
+                        ? 'border-primary bg-primary/10 text-base-content'
                         : 'border-base-300 bg-base-200 text-base-content/70'
                     }`}
                   >
@@ -270,7 +346,7 @@ export default function CartPage() {
                     onClick={() => setDeliveryZone('outside')}
                     className={`py-2 px-3 text-xs rounded-xl border font-semibold text-center transition-all ${
                       deliveryZone === 'outside'
-                        ? 'border-primary bg-primary/10 text-primary'
+                        ? 'border-primary bg-primary/10 text-base-content'
                         : 'border-base-300 bg-base-200 text-base-content/70'
                     }`}
                   >
@@ -282,7 +358,7 @@ export default function CartPage() {
               {/* Promo Code Input */}
               <form onSubmit={applyCoupon} className="space-y-1.5 pt-2 border-t border-base-300">
                 <label className="text-xs font-bold text-base-content/80 flex items-center gap-1">
-                  <Tag className="w-3.5 h-3.5 text-primary" /> Apply Coupon Code
+                  <Tag className="w-3.5 h-3.5 text-base-content/70" /> Apply Coupon Code
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -321,7 +397,7 @@ export default function CartPage() {
                 )}
                 <div className="flex justify-between border-t border-base-300 pt-3 text-sm font-black text-base-content">
                   <span>Grand Total</span>
-                  <span className="text-primary text-base">৳{grandTotal.toLocaleString()}</span>
+                  <span className="text-base-content text-base">৳{grandTotal.toLocaleString()}</span>
                 </div>
               </div>
 
@@ -333,11 +409,11 @@ export default function CartPage() {
               {/* Trust Badges */}
               <div className="pt-2 grid grid-cols-2 gap-2 text-[10px] text-base-content/70">
                 <div className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-base-content/70 shrink-0" />
                   <span>100% Secure Checkout</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <CreditCard className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <CreditCard className="w-3.5 h-3.5 text-base-content/70 shrink-0" />
                   <span>bKash, Nagad & Cards</span>
                 </div>
               </div>

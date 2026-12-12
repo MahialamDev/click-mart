@@ -16,7 +16,6 @@ type SideLink = {
 
 const SidebarNav = ({ links }: { links: SideLink[] }) => {
   const pathName = usePathname();
-  console.log(pathName)
   // all icons
   const icons = {
     profile: CgProfile,
@@ -36,7 +35,11 @@ const SidebarNav = ({ links }: { links: SideLink[] }) => {
             <Link
               key={link.href}
               href={link.href}
-              className={`flex items-center gap-3 px-3 py-2.5 ${isActive ? 'text-blue-600' : 'text-slate-600 '} rounded-lg hover:text-blue-600 hover:bg-slate-100 font-medium text-sm transition-colors duration-200 `}
+              className={`flex items-center gap-3 px-3 py-2.5 ${
+                isActive
+                  ? "bg-primary text-primary-content"
+                  : "text-base-content/80 hover:text-base-content hover:bg-base-200"
+              } rounded-lg font-medium text-sm transition-colors duration-200`}
                 >
                   <Icon className="text-lg shrink-0" />
                   <span>{link.label}</span>

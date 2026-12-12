@@ -1,97 +1,101 @@
 import { generateAccessToken, generateRefreshToken } from "@/lib/jwt";
 import prisma from "@/lib/prisma";
-import NextAuth from "next-auth";
+import NextAuth, { type NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
-import type { User, Account, Profile } from "next-auth";
 import { cookies } from "next/headers";
 
-export const authOptions = {
-  // Configure one or more authentication providers
-  providers: [
-    // ...add more providers here
+export const authOptions: NextAuthOptions = {
+  secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET,
+  debug: process.env.NODE_ENV === "development",
 
+  // NextAuth-এর নিজস্ব সেশন মিনিমাল রাখা হলো, কারণ আপনার কাস্টম JWT কুকিই আসল অথেনটিকেশন
+  session: {
+    strategy: "jwt",
+    maxAge: 60, // ১ মিনিট পর NextAuth-এর টেম্পোরারি সেশন এমনিতেই এক্সপায়ার হয়ে যাবে
+  },
+
+  providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
       authorization: {
-      params: {
-        prompt: "select_account",
+        params: {
+          prompt: "select_account",
+        },
       },
-    },
     }),
   ],
 
-  // callback
   callbacks: {
-    async signIn({
-      user,
-    }: {
-      user: User;
-      account: Account | null;
-      profile?: Profile;
-    }) {
-      if (!user.email) {
+    async signIn({ user, account }) {
+      // শুধুমাত্র Google প্রোভাইডার এবং ভ্যালিড ইমেইল অ্যালাউ করবে
+      if (account?.provider !== "google" || !user.email) {
         return false;
       }
 
-      // 1. Check user in DB
-      let dbUser = await prisma.user.findUnique({
-        where: {
-          email: user.email,
-        },
-      });
-
-      // 2. Create if user doesn't exist
-      if (!dbUser) {
-        dbUser = await prisma.user.create({
-          data: {
-            name: user.name || "Google User",
+      try {
+        // ১. ডাটাবেসে ইউজার চেক করা
+        let dbUser = await prisma.user.findUnique({
+          where: {
             email: user.email,
-            password: null,
-            imageUrl: user.image || null,
           },
         });
+
+        // ২. ইউজার না থাকলে নতুন অ্যাকাউন্ট তৈরি করা
+        if (!dbUser) {
+          dbUser = await prisma.user.create({
+            data: {
+              name: user.name || "Google User",
+              email: user.email,
+              password: null,
+              imageUrl: user.image || null,
+            },
+          });
+        }
+
+        // ৩. আপনার নিজস্ব accessToken এবং refreshToken জেনারেট করা
+        const tokenPayload = {
+          userId: dbUser.id,
+          email: dbUser.email,
+          role: dbUser.role,
+        };
+
+        const accessToken = await generateAccessToken(tokenPayload);
+        const refreshToken = await generateRefreshToken(tokenPayload);
+
+        // ৪. আপনার নিজস্ব HTTP-Only কুকিতে টোকেন সেট করা (Email Login-এর মতো হুবহু এক)
+        const cookieStore = await cookies();
+
+        cookieStore.set("accessToken", accessToken, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          maxAge: 60 * 15, // 15 minutes
+          path: "/",
+        });
+
+        cookieStore.set("refreshToken", refreshToken, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          maxAge: 60 * 60 * 24 * 7, // 7 days
+          path: "/",
+        });
+
+        return true;
+      } catch (error) {
+        console.error("Google Sign-In Error:", error);
+        return false;
       }
-
-      // 3. Generate YOUR JWT
-      const accessToken = await generateAccessToken({
-        userId: dbUser.id,
-        email: dbUser.email,
-        role: dbUser.role,
-      });
-
-      const refreshToken = await generateRefreshToken({
-        userId: dbUser.id,
-        email: dbUser.email,
-        role: dbUser.role,
-      });
-
-       // 4. Set your JWT cookies
-      const cookieStore = await cookies();
-
-      cookieStore.set("accessToken", accessToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 15,
-        path: "/",
-      });
-
-      cookieStore.set("refreshToken", refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 7,
-        path: "/",
-      });
-
-
-      return true;
     },
+  },
+
+  pages: {
+    signIn: "/login", // কোনো এরর হলে বা লগইন লাগলে আপনার কাস্টম লগইন পেজে পাঠাবে
+    error: "/login",
   },
 };
 
-//
 const handler = NextAuth(authOptions);
 
 export { handler as GET, handler as POST };

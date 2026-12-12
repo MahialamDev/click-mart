@@ -101,7 +101,7 @@ const PopularProducts = () => {
                     className="bg-base-100 rounded-xl border border-base-200 p-4 flex flex-col justify-between relative group hover:shadow-md transition-shadow"
                   >
                     {item.discount && (
-                      <span className="absolute top-3 left-3 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">
+                      <span className="absolute top-3 left-3 bg-error text-error-content text-[10px] font-bold px-2 py-0.5 rounded">
                         {item.discount}
                       </span>
                     )}
@@ -121,12 +121,12 @@ const PopularProducts = () => {
                         {item.title}
                       </h4>
 
-                      <div className="flex text-amber-400">
+                      <div className="flex text-warning">
                         {[...Array(5)].map((_, i) => (
                           <Star
                             key={i}
                             className={`w-3.5 h-3.5 ${
-                              i < item.rating ? 'fill-amber-400' : 'text-base-300'
+                              i < item.rating ? 'fill-warning' : 'text-base-300'
                             }`}
                           />
                         ))}
@@ -143,7 +143,7 @@ const PopularProducts = () => {
                         </span>
                       </div>
 
-                      <button className="btn btn-sm btn-ghost bg-base-200 hover:bg-warning hover:text-slate-900 w-full mt-2 font-bold text-xs uppercase">
+                      <button className="btn btn-sm btn-ghost bg-base-200 hover:bg-primary hover:text-primary-content w-full mt-2 font-bold text-xs uppercase">
                         OPTIONS
                       </button>
                     </div>
@@ -153,7 +153,7 @@ const PopularProducts = () => {
             </div>
 
             {/* Middle Horizontal Camera Promo Banner */}
-            <div className="relative rounded-xl overflow-hidden bg-slate-950 text-white min-h-[160px] flex items-center p-8 shadow-sm">
+            <div className="relative rounded-xl overflow-hidden bg-secondary text-secondary-content min-h-[160px] flex items-center p-8 shadow-sm">
               <Image
                 src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1200&q=80"
                 alt="Nikon Lens Banner"
@@ -162,10 +162,10 @@ const PopularProducts = () => {
                 className="object-cover opacity-60"
               />
               <div className="relative z-10 max-w-md space-y-2">
-                <span className="bg-amber-400 text-slate-900 font-bold text-[11px] px-2.5 py-1 rounded">
+                <span className="bg-primary text-primary-content font-bold text-[11px] px-2.5 py-1 rounded">
                   Exclusively High Quality Products
                 </span>
-                <h3 className="text-xl sm:text-2xl font-bold text-white">
+                <h3 className="text-xl sm:text-2xl font-bold text-secondary-content">
                   Nikon Normal 55mm f/1.2 Manual Focus Lens
                 </h3>
               </div>

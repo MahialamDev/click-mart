@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { verifyRefreshToken, generateAccessToken } from "@/lib/jwt";
+import { sendErrorResponse, sendResponse, withErrorHandler } from "@/lib/api-response";
 
-export async function POST() {
+export const POST = withErrorHandler(async () => {
   try {
     const cookieStore = await cookies();
 
@@ -9,13 +10,11 @@ export async function POST() {
 
     // Refresh token নেই
     if (!refreshToken) {
-      return Response.json(
-        {
-          success: false,
-          message: "Refresh token not found",
-        },
-        { status: 401 }
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Refresh token not found",
+      });
     }
 
     // Verify refresh token
@@ -23,35 +22,35 @@ export async function POST() {
 
     // Token invalid / expired
     if (!decoded) {
-      return Response.json(
-        {
-          success: false,
-          message: "Invalid or expired refresh token",
-        },
-        { status: 401 }
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Invalid or expired refresh token",
+      });
     }
 
     // নতুন access token
-    await generateAccessToken({
+    const accessToken = await generateAccessToken({
       userId: decoded.userId,
       email: decoded.email,
       role: decoded.role,
     });
 
-    return Response.json({
+    const response = sendResponse({
       success: true,
+      statusCode: 200,
       message: "Access token refreshed",
     });
-  } catch (error) {
-    console.error(error);
+    response.cookies.set("accessToken", accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 15,
+    });
 
-    return Response.json(
-      {
-        success: false,
-        message: "Something went wrong",
-      },
-      { status: 500 }
-    );
+    return response;
+  } catch (error) {
+    return sendErrorResponse(error);
   }
-}
+});

@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { cookies } from "next/headers";
-import { generateAccessToken, verifyAccessToken, verifyRefreshToken } from "./jwt";
+import { verifyAccessToken, verifyRefreshToken } from "./jwt";
 import prisma from "./prisma";
 import { User } from "@/redux/features/auth/authSlice";
 

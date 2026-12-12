@@ -29,7 +29,7 @@ export default function CategoriesPage() {
             const Icon = cat.icon;
             return (
               <div key={idx} className="p-6 bg-base-200/50 border border-base-200 rounded-2xl hover:border-primary/50 transition-colors cursor-pointer flex items-center gap-4">
-                <div className="p-4 bg-primary/10 text-primary rounded-2xl">
+                <div className="p-4 bg-primary/10 text-base-content rounded-2xl">
                   <Icon className="w-8 h-8" />
                 </div>
                 <div>

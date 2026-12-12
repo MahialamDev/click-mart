@@ -21,7 +21,7 @@ export interface ProductImage {
 export interface ProductColor {
   id: string;
   name: string;
-  className: string;
+  className: string | null;
   productId: string;
   createdAt: string;
   updatedAt: string;
@@ -44,7 +44,7 @@ export interface AddedBy {
 
 export interface Review {
   id: string;
-  user?: string;
+  user?: string | { name: string | null; imageUrl: string | null } | null;
   userName?: string;
   avatar?: string;
   rating: number;
@@ -62,11 +62,11 @@ export interface Product {
 
   categoryId: string;
 
-  costPrice: number;
+  costPrice: number | null;
   price: number;
-  originalPrice: number;
+  originalPrice: number | null;
 
-  discount: string | number;
+  discount: string | null;
 
   rating: number;
   totalReviews: number;

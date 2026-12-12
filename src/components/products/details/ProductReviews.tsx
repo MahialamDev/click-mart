@@ -28,7 +28,7 @@ const ProductReviews = ({ reviews }: ProductReviewsProps) => {
         className="bg-base-200/40 p-5 rounded-2xl border border-base-200 space-y-3"
       >
         <h4 className="font-bold text-sm text-base-content flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-primary" /> Write a Customer Review
+          <MessageSquare className="w-4 h-4 text-base-content/70" /> Write a Customer Review
         </h4>
         <textarea
           value={newComment}
@@ -38,14 +38,14 @@ const ProductReviews = ({ reviews }: ProductReviewsProps) => {
           rows={3}
         />
         <div className="flex justify-between items-center">
-          <div className="flex items-center gap-1 text-amber-400">
+          <div className="flex items-center gap-1 text-warning">
             {[1, 2, 3, 4, 5].map((star) => (
               <Star
                 key={star}
                 onClick={() => setRating(star)}
                 className={`w-4 h-4 cursor-pointer ${
                   star <= rating
-                    ? 'fill-amber-400 text-amber-400'
+                    ? 'fill-warning text-warning'
                     : 'text-base-300'
                 }`}
               />

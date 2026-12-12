@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { sendErrorResponse, sendResponse, withErrorHandler } from "@/lib/api-response";
 
-export async function POST() {
+export const POST = withErrorHandler(async () => {
   try {
     const cookieStore = await cookies();
 
@@ -25,21 +25,12 @@ export async function POST() {
     cookieStore.delete("next-auth.csrf-token");
     cookieStore.delete("__Host-next-auth.csrf-token");
 
-    return NextResponse.json({
+    return sendResponse({
       success: true,
+      statusCode: 200,
       message: "Logged out successfully",
     });
   } catch (error) {
-    console.error("LOGOUT ERROR:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Logout failed",
-      },
-      {
-        status: 500,
-      }
-    );
+    return sendErrorResponse(error);
   }
-}
+});

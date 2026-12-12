@@ -11,7 +11,7 @@ export default function NotFoundPage() {
         
         {/* 404 Visual Badge */}
         <div className="relative mx-auto w-24 h-24 bg-primary/10 border border-primary/20 rounded-full flex items-center justify-center">
-          <ShieldAlert className="w-12 h-12 text-primary animate-pulse" />
+          <ShieldAlert className="w-12 h-12 text-base-content animate-pulse" />
           <span className="absolute -bottom-2 px-3 py-0.5 text-[10px] font-black uppercase bg-secondary text-secondary-content rounded-full">
             Error 404
           </span>
@@ -19,7 +19,7 @@ export default function NotFoundPage() {
 
         {/* Big 404 Text & Heading */}
         <div className="space-y-2">
-          <h1 className="text-6xl sm:text-7xl font-black text-primary tracking-tight font-mono">
+          <h1 className="text-6xl sm:text-7xl font-black text-base-content tracking-tight font-mono">
             404
           </h1>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
@@ -33,7 +33,7 @@ export default function NotFoundPage() {
         {/* Quick Search / Helpful Suggestion Box */}
         <div className="bg-base-200/80 border border-base-300 rounded-2xl p-4 text-left space-y-2">
           <p className="text-xs font-bold text-base-content/80 flex items-center gap-1.5">
-            <Search className="w-3.5 h-3.5 text-primary" /> What can you do?
+            <Search className="w-3.5 h-3.5 text-base-content/70" /> What can you do?
           </p>
           <ul className="text-[11px] text-base-content/70 space-y-1 list-disc list-inside">
             <li>Double-check the web address for typos.</li>

@@ -5,9 +5,9 @@ import {
 } from "@/lib/jwt";
 import prisma from "@/lib/prisma";
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { sendErrorResponse, sendResponse, withErrorHandler } from "@/lib/api-response";
 
-export async function GET() {
+export const GET = withErrorHandler(async () => {
   try {
     const cookieStore = await cookies();
 
@@ -41,25 +41,21 @@ export async function GET() {
 
     if (!userId) {
       if (!refreshToken) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "Unauthorized",
-          },
-          { status: 401 },
-        );
+        return sendResponse({
+          success: false,
+          statusCode: 401,
+          message: "Unauthorized",
+        });
       }
 
       const decodedRefresh = verifyRefreshToken(refreshToken);
 
       if (!decodedRefresh) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "Invalid or expired refresh token",
-          },
-          { status: 401 },
-        );
+        return sendResponse({
+          success: false,
+          statusCode: 401,
+          message: "Invalid or expired refresh token",
+        });
       }
 
       // নতুন access token
@@ -91,21 +87,21 @@ export async function GET() {
     });
 
     if (!user) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "User not found",
-        },
-        { status: 404 },
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 404,
+        message: "User not found",
+      });
     }
 
     // ==========================================
     // 4. Return User
     // ==========================================
 
-    const response = NextResponse.json({
+    const response = sendResponse({
       success: true,
+      statusCode: 200,
+      message: "Current user fetched successfully.",
       data: user,
     });
 
@@ -121,16 +117,8 @@ export async function GET() {
 
     return response;
   } catch (error) {
-    console.error("ME API ERROR:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: "Something went wrong",
-      },
-      { status: 500 },
-    );
+    return sendErrorResponse(error);
   }
-}
+});
 
 // ok

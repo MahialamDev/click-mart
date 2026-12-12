@@ -41,8 +41,8 @@ const ProductInfo = ({
 
       {/* Ratings and Stock */}
       <div className="flex flex-wrap items-center gap-4 text-xs">
-        <div className="flex items-center gap-1 bg-amber-400/10 px-2.5 py-1 rounded-lg text-amber-600 font-bold">
-          <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+        <div className="flex items-center gap-1 bg-warning/10 px-2.5 py-1 rounded-lg text-warning font-bold">
+          <Star className="w-4 h-4 fill-warning text-warning" />
           <span>{rating}</span>
           <span className="text-base-content/60 font-normal">
             ({totalReviews} reviews)
@@ -53,7 +53,7 @@ const ProductInfo = ({
         </div>
         <div
           className={`badge ${
-            stock > 0 ? 'badge-success text-white' : 'badge-error text-white'
+            stock > 0 ? 'badge-success' : 'badge-error'
           } font-semibold`}
         >
           {stock > 0 ? `In Stock (${stock} left)` : 'Out of Stock'}

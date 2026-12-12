@@ -1,16 +1,52 @@
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { getCurrentUser } from "@/lib/auth";
+import { sendErrorResponse, sendResponse, withErrorHandler } from "@/lib/api-response";
 
-export async function GET() {
-  const users = await prisma.user.findMany();
-  return Response.json({
-    success: true,
-    data: users,
-  });
-}
+export const GET = withErrorHandler(async () => {
+  try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) {
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Unauthorized",
+      });
+    }
+    if (currentUser.role !== "ADMIN") {
+      return sendResponse({
+        success: false,
+        statusCode: 403,
+        message: "Forbidden",
+      });
+    }
+
+    const users = await prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        imageUrl: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return sendResponse({
+      success: true,
+      statusCode: 200,
+      message: "Users fetched successfully.",
+      data: users,
+    });
+  } catch (error) {
+    return sendErrorResponse(error);
+  }
+});
 
 // post user
-export async function POST(request: Request) {
+export const POST = withErrorHandler(async (request: Request) => {
   try {
     const body = await request.json();
     const existingUser = await prisma.user.findUnique({
@@ -21,17 +57,14 @@ export async function POST(request: Request) {
 
     // If user already exists, return a 409 Conflict response
     if (existingUser) {
-      return Response.json(
-        {
-          success: false,
-          message: "User already exists",
-        },
-        { status: 409 },
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 409,
+        message: "User already exists",
+      });
     }
     // If user does not exist, create a new user
     const hashedPassword = await bcrypt.hash(body.password, 10);
-    console.log(body)
     const newUser = await prisma.user.create({
       data: {
         name: body.name,
@@ -39,21 +72,24 @@ export async function POST(request: Request) {
         password: hashedPassword,
         imageUrl: body.imageUrl,
       },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        imageUrl: true,
+        createdAt: true,
+      },
     });
 
     // Return a success response with the newly created user
-    return Response.json({
+    return sendResponse({
       success: true,
+      statusCode: 201,
+      message: "User created successfully.",
       data: newUser,
     });
   } catch (err) {
-    console.log(err);
-    return Response.json(
-      {
-        success: false,
-        message: "Failed to create user",
-      },
-      { status: 500 },
-    );
+    return sendErrorResponse(err);
   }
-}
+});

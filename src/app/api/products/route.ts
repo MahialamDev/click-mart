@@ -1,7 +1,9 @@
 import prisma from "@/lib/prisma";
 import { createId } from "@paralleldrive/cuid2";
+import { getCurrentUser } from "@/lib/auth";
+import { sendErrorResponse, sendResponse, withErrorHandler } from "@/lib/api-response";
 
-export async function POST(request: Request) {
+export const POST = withErrorHandler(async (request: Request) => {
   try {
     const body = await request.json();
 
@@ -22,22 +24,36 @@ export async function POST(request: Request) {
       addedById,
     } = body;
 
+    const currentUser = await getCurrentUser();
+    if (!currentUser) {
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Unauthorized",
+      });
+    }
+
+    if (addedById && addedById !== currentUser.id) {
+      return sendResponse({
+        success: false,
+        statusCode: 403,
+        message: "Cannot create a product for another user.",
+      });
+    }
+
     // Required field validation
     if (
       !title ||
       !price ||
       !sku ||
       !description ||
-      !addedById ||
       !categoryId
     ) {
-      return Response.json(
-        {
-          success: false,
-          message: "Required fields are missing.",
-        },
-        { status: 400 }
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 400,
+        message: "Required fields are missing.",
+      });
     }
 
     // Check SKU already exists
@@ -48,30 +64,26 @@ export async function POST(request: Request) {
     });
 
     if (existingProduct) {
-      return Response.json(
-        {
-          success: false,
-          message: "Product with this SKU already exists.",
-        },
-        { status: 409 }
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 409,
+        message: "Product with this SKU already exists.",
+      });
     }
 
     // Check user exists
     const user = await prisma.user.findUnique({
       where: {
-        id: addedById,
+        id: currentUser.id,
       },
     });
 
     if (!user) {
-      return Response.json(
-        {
-          success: false,
-          message: "User not found.",
-        },
-        { status: 404 }
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 404,
+        message: "User not found.",
+      });
     }
 
     // Check categories exist
@@ -114,7 +126,7 @@ export async function POST(request: Request) {
         // Product → User relation
         addedBy: {
           connect: {
-            id: addedById,
+            id: currentUser.id,
           },
         },
 
@@ -184,31 +196,21 @@ export async function POST(request: Request) {
       },
     });
 
-    return Response.json(
-      {
-        success: true,
-        message: "Product created successfully.",
-        data: product,
-      },
-      { status: 201 }
-    );
+    return sendResponse({
+      success: true,
+      statusCode: 201,
+      message: "Product created successfully.",
+      data: product,
+    });
   } catch (error) {
-    console.error("CREATE PRODUCT ERROR:", error);
-
-    return Response.json(
-      {
-        success: false,
-        message: "Internal server error.",
-      },
-      { status: 500 }
-    );
+    return sendErrorResponse(error);
   }
-}
+});
 
 // get 
 
 
-export async function GET(request: Request) {
+export const GET = withErrorHandler(async (request: Request) => {
   try {
     const { searchParams } = new URL(request.url);
 
@@ -317,12 +319,12 @@ export async function GET(request: Request) {
 
     const totalPages = Math.ceil(totalProducts / limit);
 
-    return Response.json(
-      {
-        success: true,
-        message: "Products fetched successfully.",
-        data: products,
-
+    return sendResponse({
+      success: true,
+      statusCode: 200,
+      message: "Products fetched successfully.",
+      data: products,
+      meta: {
         pagination: {
           currentPage: page,
           limit,
@@ -332,21 +334,8 @@ export async function GET(request: Request) {
           hasPreviousPage: page > 1,
         },
       },
-      {
-        status: 200,
-      }
-    );
+    });
   } catch (error) {
-    console.error("GET PRODUCTS ERROR:", error);
-
-    return Response.json(
-      {
-        success: false,
-        message: "Failed to fetch products.",
-      },
-      {
-        status: 500,
-      }
-    );
+    return sendErrorResponse(error);
   }
-}
+});

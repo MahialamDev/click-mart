@@ -1,13 +1,16 @@
 import { generateAccessToken, generateRefreshToken } from "@/lib/jwt";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { NextResponse } from "next/server";
+import {
+  sendErrorResponse,
+  sendResponse,
+  withErrorHandler,
+} from "@/lib/api-response";
 
-export async function POST(request: Request) {
+export const POST = withErrorHandler(async (request: Request) => {
   try {
     const body = await request.json();
     const { email, password } = body;
-    console.log(email, password);
 
     const user = await prisma.user.findUnique({
       where: {
@@ -17,35 +20,29 @@ export async function POST(request: Request) {
 
     // if not found users
     if (!user) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid Email or Password",
-        },
-        { status: 401 },
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Invalid Email or Password",
+      });
     }
 
     if (!user.password) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "This account does not have a password login.",
-        },
-        { status: 401 },
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "This account does not have a password login.",
+      });
     }
 
     const matchedPassword = await bcrypt.compare(password, user.password);
 
     if (!matchedPassword) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid Email or Password",
-        },
-        { status: 401 },
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Invalid Email or Password",
+      });
     }
 
     //generate access token
@@ -69,8 +66,10 @@ export async function POST(request: Request) {
       createdAt: user.createdAt,
     };
 
-    const response = NextResponse.json({
+    const response = sendResponse({
       success: true,
+      statusCode: 200,
+      message: "Login successful.",
       data: userInfo,
     });
 
@@ -92,13 +91,6 @@ export async function POST(request: Request) {
 
     return response;
   } catch (err) {
-    console.log(err);
-    return NextResponse.json(
-  {
-    success: false,
-    message: "Internal Server Error",
-  },
-  { status: 500 }
-);
+    return sendErrorResponse(err);
   }
-}
+});

@@ -25,14 +25,14 @@ const SpecialBannersAndCategories = () => {
         
         {/* Top 2 Side-by-Side Offer Banners */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Blue Polaroid Banner */}
-          <div className="relative rounded-xl overflow-hidden bg-blue-600 text-white p-8 flex items-center justify-between min-h-[180px]">
+          {/* Polaroid Banner */}
+          <div className="relative rounded-xl overflow-hidden bg-secondary text-secondary-content p-8 flex items-center justify-between min-h-[180px]">
             <div className="space-y-2 max-w-[55%] z-10">
-              <span className="text-xs uppercase font-semibold text-blue-100">
+              <span className="text-xs uppercase font-semibold text-secondary-content/70">
                 Special Offers
               </span>
               <h3 className="text-xl font-bold">Polaroid Camera Blue & White</h3>
-              <button className="btn btn-sm btn-outline text-white border-white hover:bg-white hover:text-blue-600 rounded mt-2 text-xs font-bold uppercase">
+              <button className="btn btn-sm btn-outline text-secondary-content border-secondary-content/50 hover:bg-primary hover:text-primary-content hover:border-primary rounded mt-2 text-xs font-bold uppercase">
                 SHOP NOW
               </button>
             </div>
@@ -46,14 +46,14 @@ const SpecialBannersAndCategories = () => {
             </div>
           </div>
 
-          {/* Orange Smart Speaker Banner */}
-          <div className="relative rounded-xl overflow-hidden bg-orange-500 text-white p-8 flex items-center justify-between min-h-[180px]">
+          {/* Smart Speaker Banner */}
+          <div className="relative rounded-xl overflow-hidden bg-primary text-primary-content p-8 flex items-center justify-between min-h-[180px]">
             <div className="space-y-2 max-w-[55%] z-10">
-              <span className="text-xs uppercase font-semibold text-orange-100">
+              <span className="text-xs uppercase font-semibold text-primary-content/70">
                 Get 50% Off
               </span>
               <h3 className="text-xl font-bold">Smart Speaker & Assistant</h3>
-              <button className="btn btn-sm btn-outline text-white border-white hover:bg-white hover:text-orange-500 rounded mt-2 text-xs font-bold uppercase">
+              <button className="btn btn-sm btn-outline text-primary-content border-primary-content/50 hover:bg-primary-content hover:text-primary rounded mt-2 text-xs font-bold uppercase">
                 SHOP NOW
               </button>
             </div>
@@ -80,7 +80,7 @@ const SpecialBannersAndCategories = () => {
                 <h4 className="font-bold text-sm text-base-content mb-3">{cat.title}</h4>
                 <ul className="space-y-2 text-xs text-base-content/70">
                   {cat.items.map((subItem, sIdx) => (
-                    <li key={sIdx} className="hover:text-primary cursor-pointer transition-colors">
+                    <li key={sIdx} className="hover:text-base-content cursor-pointer transition-colors">
                       {subItem}
                     </li>
                   ))}

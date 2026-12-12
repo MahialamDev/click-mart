@@ -75,7 +75,7 @@ const DashboardPage = () => {
         <div className="bg-base-100 p-5 rounded-3xl border border-base-300 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-base-content/60 uppercase tracking-wider">Total Revenue</span>
-            <div className="p-2.5 bg-primary/10 text-primary rounded-2xl">
+            <div className="p-2.5 bg-primary/10 text-base-content rounded-2xl">
               <DollarSign className="w-5 h-5" />
             </div>
           </div>
@@ -227,7 +227,7 @@ const DashboardPage = () => {
             <h2 className="text-base font-bold text-base-content">Recent Transactions</h2>
             <p className="text-xs text-base-content/60">Latest financial activities across accounts</p>
           </div>
-          <button className="text-xs font-semibold text-primary hover:underline">
+          <button className="text-xs font-semibold text-base-content hover:underline">
             View All
           </button>
         </div>

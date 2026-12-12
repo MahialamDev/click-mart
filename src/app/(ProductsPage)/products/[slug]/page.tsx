@@ -119,7 +119,7 @@ export default async function Page({ params }: Props) {
 
         {/* Tabbed Content */}
         <ProductTabs
-          reviewCount={product.reviews?.length || 0}
+          reviewCount={product.totalReviews}
           descriptionChild={
             <ProductDescription
               description={product.description}

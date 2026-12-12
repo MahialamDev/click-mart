@@ -16,21 +16,21 @@ export default function ContactPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 space-y-4">
             <div className="p-6 bg-base-200/50 border border-base-200 rounded-2xl flex items-center gap-4">
-              <Phone className="w-6 h-6 text-primary" />
+              <Phone className="w-6 h-6 text-base-content/70" />
               <div>
                 <h4 className="font-bold text-sm text-base-content">Call Center</h4>
                 <p className="text-xs text-base-content/60">+91 0123-456-789</p>
               </div>
             </div>
             <div className="p-6 bg-base-200/50 border border-base-200 rounded-2xl flex items-center gap-4">
-              <Mail className="w-6 h-6 text-primary" />
+              <Mail className="w-6 h-6 text-base-content/70" />
               <div>
                 <h4 className="font-bold text-sm text-base-content">Email Support</h4>
                 <p className="text-xs text-base-content/60">support@electbox.com</p>
               </div>
             </div>
             <div className="p-6 bg-base-200/50 border border-base-200 rounded-2xl flex items-center gap-4">
-              <MapPin className="w-6 h-6 text-primary" />
+              <MapPin className="w-6 h-6 text-base-content/70" />
               <div>
                 <h4 className="font-bold text-sm text-base-content">Head Office</h4>
                 <p className="text-xs text-base-content/60">Jamalpur, Bangladesh</p>

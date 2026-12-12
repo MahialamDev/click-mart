@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
+import { sendResponse, withErrorHandler } from "@/lib/api-response";
 
-export async function GET() {
+export const GET = withErrorHandler(async () => {
   const headersList = await headers();
 
   const forwardedFor = headersList.get("x-forwarded-for");
@@ -11,7 +12,10 @@ export async function GET() {
     realIp ||
     "Unknown";
 
-  return Response.json({
-    ip,
+  return sendResponse({
+    success: true,
+    statusCode: 200,
+    message: "Device information fetched successfully.",
+    data: { ip },
   });
-}
+});

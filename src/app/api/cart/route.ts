@@ -1,33 +1,50 @@
 import { getCurrentUser } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { sendErrorResponse, sendResponse, withErrorHandler } from "@/lib/api-response";
 
-export async function POST(request: Request) {
+export const POST = withErrorHandler(async (request: Request) => {
   try {
     // payload
     const { productId, quantity = 1, color } = await request.json();
 
-    console.log(productId, quantity, color)
-
     // validate cart and productid
     if (!productId) {
-      return Response.json({
+      return sendResponse({
         success: false,
-        message: "cartItem or ProductId Require",
+        statusCode: 400,
+        message: "Product ID is required.",
+      });
+    }
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      return sendResponse({
+        success: false,
+        statusCode: 400,
+        message: "Quantity must be a positive integer.",
       });
     }
 
     // if not user return
     const user = await getCurrentUser();
     if (!user) {
-      return Response.json(
-        {
-          success: false,
-          message: "User Not Found",
-        },
-        { status: 401 },
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Unauthorized",
+      });
     }
     const userId = user?.id;
+
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: { stock: true },
+    });
+    if (!product) {
+      return sendResponse({
+        success: false,
+        statusCode: 404,
+        message: "Product not found.",
+      });
+    }
 
     // find users cart
     let cart = await prisma.cart.findUnique({
@@ -58,6 +75,14 @@ export async function POST(request: Request) {
     let result;
 
     if (existingItem) {
+      if (existingItem.quantity + quantity > product.stock) {
+        return sendResponse({
+          success: false,
+          statusCode: 409,
+          message: "Requested quantity exceeds available stock.",
+        });
+      }
+
       result = await prisma.cartItem.update({
         where: {
           id: existingItem.id,
@@ -69,6 +94,14 @@ export async function POST(request: Request) {
         },
       });
     } else {
+      if (quantity > product.stock) {
+        return sendResponse({
+          success: false,
+          statusCode: 409,
+          message: "Requested quantity exceeds available stock.",
+        });
+      }
+
       result = await prisma.cartItem.create({
         data: {
           cartId: cart.id,
@@ -80,29 +113,16 @@ export async function POST(request: Request) {
     }
 
     // Final success response
-    return Response.json(
-      {
-        success: true,
-        message: "Product added to cart successfully",
-        data: result,
-      },
-      {
-        status: 200,
-      },
-    );
+    return sendResponse({
+      success: true,
+      statusCode: 200,
+      message: "Product added to cart successfully",
+      data: result,
+    });
   } catch (err) {
-    console.log(err);
-    return Response.json(
-      {
-        success: false,
-        message: "Failed to add product to cart",
-      },
-      {
-        status: 500,
-      },
-    );
+    return sendErrorResponse(err);
   }
-}
+});
 
 
 
@@ -114,21 +134,17 @@ export async function POST(request: Request) {
 
 
 
-export async function GET() {
+export const GET = withErrorHandler(async () => {
   try {
     // বর্তমান logged-in user
     const user = await getCurrentUser();
 
     if (!user) {
-      return Response.json(
-        {
-          success: false,
-          message: "Unauthorized",
-        },
-        {
-          status: 401,
-        },
-      );
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Unauthorized",
+      });
     }
 
     // শুধু Cart page-এর প্রয়োজনীয় data
@@ -170,8 +186,9 @@ export async function GET() {
 
     // Cart না থাকলে
     if (!cart) {
-      return Response.json({
+      return sendResponse({
         success: true,
+        statusCode: 200,
         message: "Cart is empty",
         data: {
           items: [],
@@ -179,36 +196,127 @@ export async function GET() {
       });
     }
 
-    return Response.json({
+    return sendResponse({
       success: true,
+      statusCode: 200,
       message: "Cart fetched successfully",
       data: cart,
     });
   } catch (error) {
-    console.error("GET CART ERROR:", error);
-
-    return Response.json(
-      {
-        success: false,
-        message: "Failed to fetch cart",
-      },
-      {
-        status: 500,
-      },
-    );
+    return sendErrorResponse(error);
   }
-}
+});
 
 
-export async function DELETE(request: Request) {
-  console.log("deleted");
+export const PATCH = withErrorHandler(async (request: Request) => {
+  try {
+    const body = await request.json();
+    const { id, quantity } = body;
 
-  const cookie = request.headers.get("cookie");
-  const device = request.headers.get("user-agent");
-  console.log(cookie, device);
+    if (typeof id !== "string" || !id || !Number.isInteger(quantity) || quantity < 1) {
+      return sendResponse({
+        success: false,
+        statusCode: 400,
+        message: "A cart item ID and positive integer quantity are required.",
+      });
+    }
 
-  // delete  user 
-  // ok
-  // not ok
-  return Response.json("OK");
-}
+    const user = await getCurrentUser();
+    if (!user) {
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Unauthorized",
+      });
+    }
+
+    const cartItem = await prisma.cartItem.findFirst({
+      where: {
+        id,
+        cart: { is: { userId: user.id } },
+      },
+      select: {
+        id: true,
+        product: { select: { stock: true } },
+      },
+    });
+
+    if (!cartItem) {
+      return sendResponse({
+        success: false,
+        statusCode: 404,
+        message: "Cart item not found.",
+      });
+    }
+
+    if (quantity > cartItem.product.stock) {
+      return sendResponse({
+        success: false,
+        statusCode: 409,
+        message: "Requested quantity exceeds available stock.",
+      });
+    }
+
+    const updatedItem = await prisma.cartItem.update({
+      where: { id: cartItem.id },
+      data: { quantity },
+    });
+
+    return sendResponse({
+      success: true,
+      statusCode: 200,
+      message: "Cart item updated.",
+      data: updatedItem,
+    });
+  } catch (error) {
+    return sendErrorResponse(error);
+  }
+});
+
+export const DELETE = withErrorHandler(async (request: Request) => {
+  try {
+    const id = new URL(request.url).searchParams.get("id");
+    if (!id) {
+      return sendResponse({
+        success: false,
+        statusCode: 400,
+        message: "Cart item ID is required.",
+      });
+    }
+
+    const user = await getCurrentUser();
+    if (!user) {
+      return sendResponse({
+        success: false,
+        statusCode: 401,
+        message: "Unauthorized",
+      });
+    }
+
+    const cartItem = await prisma.cartItem.findFirst({
+      where: {
+        id,
+        cart: { is: { userId: user.id } },
+      },
+      select: { id: true },
+    });
+
+    if (!cartItem) {
+      return sendResponse({
+        success: false,
+        statusCode: 404,
+        message: "Cart item not found.",
+      });
+    }
+
+    await prisma.cartItem.delete({ where: { id: cartItem.id } });
+
+    return sendResponse({
+      success: true,
+      statusCode: 200,
+      message: "Cart item removed.",
+    });
+  } catch (error) {
+    return sendErrorResponse(error);
+  }
+});

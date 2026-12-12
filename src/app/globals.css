@@ -1,6 +1,16 @@
 @import "tailwindcss";
 @plugin "daisyui";
 
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    color: var(--color-base-content);
+    background-color: var(--color-base-100);
+    border-color: var(--color-base-300);
+  }
+}
+
 .app-container{
     @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
 }
