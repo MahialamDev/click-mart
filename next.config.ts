@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
 
-   output: 'standalone',
+  output: process.env.VERCEL ? undefined : 'standalone',
   compiler: {
     removeConsole:
       process.env.NODE_ENV === "production"

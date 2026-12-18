@@ -17,7 +17,7 @@ ClickMart is a full-stack e-commerce application. The repository contains storef
 - **Styling:** Tailwind CSS v4 (`^4.3.3`) through the PostCSS plugin, DaisyUI (`^5.7.16`), and global CSS in `src/app/globals.css`. DaisyUI `light`/`dark` themes are synchronized to the document with `next-themes` (`^0.4.6`).
 - **Other notable libraries:** Axios, React Hook Form, `react-hot-toast`, Lucide React, React Icons, Recharts, and `@paralleldrive/cuid2`.
 - **Linting:** ESLint 9 with the Next.js Core Web Vitals and TypeScript configurations.
-- **Deployment:** Next.js standalone output is configured for the included Node 24 Alpine Docker image; the README also identifies a Vercel deployment.
+- **Deployment:** Next.js standalone output is enabled for the included Node 24 Alpine Docker image and other self-hosted builds; Vercel uses its platform-native Next.js output.
 
 Package versions above are the declarations in `package.json`; caret ranges are not exact lockfile versions.
 
@@ -217,7 +217,7 @@ Prisma models and enums are defined in `prisma/schema.prisma`. The schema uses C
 
 ### Environment variables
 
-Never copy secret values into this document, source files, commits, or AI instructions. `.env*` is ignored by `.gitignore`; keep real environment files untracked and provide values through a local secret manager or deployment settings.
+Never copy secret values into this document, source files, commits, or AI instructions. `.env*` is ignored by `.gitignore` and excluded from Vercel deployments by `.vercelignore`; keep real environment files untracked and provide deployment values through platform settings.
 
 The source currently reads or uses these variable names:
 
@@ -262,7 +262,7 @@ There is currently no test script and no `*.test.*` or `*.spec.*` file under `sr
 
 ### Build and deployment
 
-- `next.config.ts` sets `output: "standalone"` and allows remote images from Cloudinary, Google profile images, and selected image hosts.
+- `next.config.ts` enables `output: "standalone"` outside Vercel and allows remote images from Cloudinary, Google profile images, and selected image hosts. Vercel uses its platform-native Next.js output.
 - The production Next.js compiler removes console calls other than `error` and `warn`.
 - The Dockerfile uses `node:24-alpine`, builds the standalone app, and runs its generated `server.js` as a non-root user on port `3000`.
 - `compose.yml` builds the Docker image and loads runtime variables from `.env.production`. Keep that file out of version control and provide production credentials securely.
