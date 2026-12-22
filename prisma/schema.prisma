@@ -50,6 +50,7 @@ model User {
   password      String?
   phone         String?
   role          Role          @default(USER)
+  isDemo        Boolean       @default(false)
   createdAt     DateTime      @default(now())
   imageUrl      String? // Optional field for profile image URL
   updatedAt     DateTime      @updatedAt

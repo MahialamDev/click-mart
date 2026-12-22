@@ -149,7 +149,7 @@ Prisma models and enums are defined in `prisma/schema.prisma`. The schema uses C
 
 ### Models
 
-- **User:** identity, optional password/profile image/phone, `USER`/`SELLER`/`ADMIN` role, and relations to addresses, reviews, orders, cart, wishlist, products added, and an optional owned store.
+- **User:** identity, optional password/profile image/phone, `USER`/`SELLER`/`ADMIN` role, an `isDemo` marker, and relations to addresses, reviews, orders, cart, wishlist, products added, and an optional owned store.
 - **Product:** catalog fields, unique slug/SKU, pricing and inventory, category, creator, optional `storeId` for backward compatibility, and relations to images, colors, features, wishlist entries, reviews, cart items, and order items.
 - **Category:** unique name and slug, optional image, active flag, and products.
 - **Store:** unique slug and unique owner relation, optional public profile/contact fields, `PENDING`/`APPROVED`/`REJECTED`/`SUSPENDED` status, products, orders, and optional courier configuration. Store applications default to `PENDING`; only approved stores are publicly visible.
@@ -257,6 +257,8 @@ Useful scripts from `package.json`:
 - `npm run start` — serve a built Next.js app.
 - `npm run lint` — run ESLint.
 - `npm run seed:products` — upload local product images and seed supported product fields through the local API at `http://localhost:3000`; requires seed tokens and Cloudinary upload settings in `.env`.
+- `npx tsx scripts/add-demo-user-column.ts` — safely add the demo-user marker column to an existing database.
+- `npm run demo-user` — create or update the three local demo accounts; requires the `isDemo` column to exist.
 
 There is currently no test script and no `*.test.*` or `*.spec.*` file under `src`.
 

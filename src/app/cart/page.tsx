@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import axiosInstance from '@/Hooks/axiosInstance';
 import { toast } from 'react-hot-toast';
-import { CART_UPDATED_EVENT, notifyCartUpdated } from '@/lib/cart-events';
+import { notifyCartUpdated } from '@/lib/cart-events';
 import {
   fetchGuestCartProducts,
   readGuestCart,
@@ -82,10 +82,8 @@ export default function CartPage() {
 
   useEffect(() => {
     const reload = () => setReloadCount((count) => count + 1);
-    window.addEventListener(CART_UPDATED_EVENT, reload);
     window.addEventListener('storage', reload);
     return () => {
-      window.removeEventListener(CART_UPDATED_EVENT, reload);
       window.removeEventListener('storage', reload);
     };
   }, []);

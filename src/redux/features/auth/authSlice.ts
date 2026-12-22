@@ -5,7 +5,8 @@ export type User = {
   name: string | null;
   email: string;
   phone?: string | null;
-  role: string;
+    role: string;
+    isDemo?: boolean;
   imageUrl: string | null;
   createdAt: string;
 };
