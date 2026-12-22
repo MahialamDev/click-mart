@@ -3,6 +3,7 @@
 import axiosInstance from "@/Hooks/axiosInstance";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
+import { KeyRound, Save, ShieldCheck, Trash2, Truck } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 type SecretField =
@@ -119,7 +120,9 @@ export default function CourierSettingsForm() {
 
   const field = (name: SecretField) => (
     <label key={name} className="form-control">
-      <span className="label-text mb-1 font-medium">{labels[name]}</span>
+      <span className="label-text mb-1.5 font-semibold text-base-content/80">
+        {labels[name]}
+      </span>
       <div className="flex gap-2">
         <input
           type="password"
@@ -131,15 +134,17 @@ export default function CourierSettingsForm() {
               ? `Saved as ${saved[name]} — enter a replacement`
               : "Enter credential"
           }
-          className="input input-bordered min-w-0 flex-1 bg-base-100 text-base-content"
+          className="input input-bordered min-w-0 flex-1 bg-base-100 text-base-content focus:outline-primary"
         />
         {saved?.[name] && (
           <button
             type="button"
-            className="btn btn-ghost btn-sm text-error"
+            className="btn btn-ghost btn-square btn-sm text-error hover:bg-error/10"
             onClick={() => clearCredential(name)}
+            aria-label={`Remove ${labels[name]}`}
+            title={`Remove ${labels[name]}`}
           >
-            Remove
+            <Trash2 size={16} />
           </button>
         )}
       </div>
@@ -155,55 +160,103 @@ export default function CourierSettingsForm() {
   }
 
   return (
-    <form
-      onSubmit={save}
-      className="space-y-7 rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm sm:p-8"
-    >
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-lg font-bold">Steadfast</h2>
-          <p className="text-sm text-base-content/60">
-            Get these keys from your Steadfast merchant account.
-          </p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={save} className="space-y-5">
+      <section className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+        <header className="flex flex-col gap-3 border-b border-base-300 bg-base-200/40 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <KeyRound size={21} />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-base-content">Steadfast</h2>
+              <p className="mt-0.5 text-sm text-base-content/60">
+                Connect your Steadfast merchant account.
+              </p>
+            </div>
+          </div>
+          <span className="badge badge-outline badge-primary self-start sm:self-auto">
+            API credentials
+          </span>
+        </header>
+        <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
           {field("steadfastApiKey")}
           {field("steadfastSecretKey")}
         </div>
       </section>
 
-      <div className="divider my-0" />
-
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-lg font-bold">Pathao</h2>
-          <p className="text-sm text-base-content/60">
-            Use Sandbox for testing. Switch to Live only after verifying your credentials.
-          </p>
-        </div>
-        <label className="form-control max-w-sm">
-          <span className="label-text mb-1 font-medium">Environment</span>
-          <select
-            value={environment}
-            onChange={(event) => setEnvironment(event.target.value as Environment)}
-            className="select select-bordered bg-base-100 text-base-content"
+      <section className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+        <header className="flex flex-col gap-3 border-b border-base-300 bg-base-200/40 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
+              <Truck size={22} />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-base-content">Pathao</h2>
+              <p className="mt-0.5 text-sm text-base-content/60">
+                Configure your Pathao merchant integration.
+              </p>
+            </div>
+          </div>
+          <span
+            className={`badge self-start sm:self-auto ${
+              environment === "LIVE" ? "badge-warning" : "badge-info badge-outline"
+            }`}
           >
-            <option value="SANDBOX">Sandbox</option>
-            <option value="LIVE">Live</option>
-          </select>
-        </label>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {field("pathaoClientId")}
-          {field("pathaoClientSecret")}
-          {field("pathaoUsername")}
-          {field("pathaoPassword")}
-          {field("pathaoStoreId")}
+            {environment === "LIVE" ? "Live environment" : "Sandbox environment"}
+          </span>
+        </header>
+
+        <div className="p-5 sm:p-6">
+          <div className="mb-5 flex items-start gap-3 rounded-xl border border-info/20 bg-info/5 p-4">
+            <ShieldCheck className="mt-0.5 shrink-0 text-info" size={19} />
+            <div>
+              <p className="text-sm font-semibold text-base-content">
+                Keep your credentials secure
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-base-content/60">
+                Use Sandbox while testing. Switch to Live only after verifying your credentials.
+              </p>
+            </div>
+          </div>
+
+          <label className="form-control mb-5 max-w-sm">
+            <span className="label-text mb-1.5 font-semibold text-base-content/80">
+              Environment
+            </span>
+            <select
+              value={environment}
+              onChange={(event) => setEnvironment(event.target.value as Environment)}
+              className="select select-bordered w-full bg-base-100 text-base-content focus:outline-primary"
+            >
+              <option value="SANDBOX">Sandbox</option>
+              <option value="LIVE">Live</option>
+            </select>
+          </label>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            {field("pathaoClientId")}
+            {field("pathaoClientSecret")}
+            {field("pathaoUsername")}
+            {field("pathaoPassword")}
+            {field("pathaoStoreId")}
+          </div>
         </div>
       </section>
 
-      <div className="flex justify-end border-t border-base-300 pt-5">
-        <button type="submit" className="btn btn-primary min-w-40" disabled={saving}>
-          {saving ? <span className="loading loading-spinner loading-sm" /> : null}
+      <div className="flex flex-col gap-3 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <p className="text-xs text-base-content/60">
+          Courier settings are used when dispatching orders.
+        </p>
+        <button
+          type="submit"
+          className="btn btn-primary min-w-44"
+          disabled={saving}
+        >
+          {saving ? (
+            <span className="loading loading-spinner loading-sm" />
+          ) : (
+            <Save size={16} />
+          )}
           Save courier settings
         </button>
       </div>

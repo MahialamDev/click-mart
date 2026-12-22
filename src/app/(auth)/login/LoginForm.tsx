@@ -1,6 +1,13 @@
 'use client';
 import React, { useState } from 'react';
-import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  ArrowRight,
+  ShieldCheck,
+  Store,
+  UserRound,
+} from 'lucide-react';
 import { useForm, UseFormRegister, FieldErrors } from 'react-hook-form';
 import GoogleLoginBtn from '@/components/UI/GoogleLoginBtn';
 import axiosInstance from '@/Hooks/axiosInstance';
@@ -15,6 +22,29 @@ type FormData = {
   email: string;
   password: string;
 };
+
+type DemoRole = 'ADMIN' | 'SELLER' | 'USER';
+
+const demoAccounts = [
+  {
+    role: 'ADMIN',
+    label: 'Admin',
+    description: 'Platform view',
+    Icon: ShieldCheck,
+  },
+  {
+    role: 'SELLER',
+    label: 'Seller',
+    description: 'Store view',
+    Icon: Store,
+  },
+  {
+    role: 'USER',
+    label: 'Customer',
+    description: 'Shopping view',
+    Icon: UserRound,
+  },
+] as const;
 
 type CustomInputProps = {
   label: string;
@@ -93,11 +123,15 @@ const LoginForm = () => {
   const router = useRouter();
   const callbackUrl = params.get("callbackUrl") || "/";
   const dispatch = useDispatch();
-  const [btnLoading,setBtnLoading] = useState(false)
+  const [btnLoading, setBtnLoading] = useState(false);
+  const [loadingDemoRole, setLoadingDemoRole] = useState<DemoRole | null>(null);
+  const isBusy = btnLoading || loadingDemoRole !== null;
 
 
   // login handler
   const handleFormSubmit = async (data: FormData) => {
+    if (isBusy) return;
+
     try {
       setBtnLoading(true)
       await axiosInstance.post(`/auth/login`, data)
@@ -116,6 +150,22 @@ const LoginForm = () => {
      
   
       
+  };
+
+  const handleDemoLogin = async (role: DemoRole) => {
+    try {
+      setLoadingDemoRole(role);
+      await axiosInstance.post("/auth/demo-login", { role });
+      const response = await axiosInstance.get("/auth/me");
+
+      dispatch(setUser(response.data.data));
+      dispatch(setLoading(false));
+      router.push(callbackUrl);
+    } catch {
+      toast.error("Demo account is unavailable. Please try again.");
+    } finally {
+      setLoadingDemoRole(null);
+    }
   };
 
   return (
@@ -169,14 +219,45 @@ const LoginForm = () => {
           {/* Submit Button */}
           <button
             type="submit"
-            className={`btn btn-primary w-full flex items-center justify-center gap-2 py-3 px-4 font-semibold rounded-xl shadow-lg transition-all duration-200 ${btnLoading ? "opacity-50 cursor-not-allowed" : ""}`}
-            disabled={btnLoading}
+            className={`btn btn-primary w-full flex items-center justify-center gap-2 py-3 px-4 font-semibold rounded-xl shadow-lg transition-all duration-200 ${isBusy ? "opacity-50 cursor-not-allowed" : ""}`}
+            disabled={isBusy}
           >
-            {btnLoading ? <p>Signing In </p> : <p>Sign In</p>}
-            {btnLoading ? <span className="loading loading-bars loading-xs"></span> : <ArrowRight className="h-4 w-4" />}
+            {isBusy ? <p>Signing In </p> : <p>Sign In</p>}
+            {isBusy ? <span className="loading loading-bars loading-xs"></span> : <ArrowRight className="h-4 w-4" />}
            
           </button>
         </form>
+
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <span className="h-px flex-1 bg-base-300" />
+            <span className="text-xs font-medium text-base-content/50">OR TRY A DEMO</span>
+            <span className="h-px flex-1 bg-base-300" />
+          </div>
+          <p className="text-center text-xs text-base-content/60">
+            Quick, read-only access for recruiters and reviewers
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {demoAccounts.map(({ role, label, description, Icon }) => (
+              <button
+                key={role}
+                type="button"
+                className="btn btn-outline h-auto min-h-24 flex-col gap-1 px-2 py-3"
+                disabled={isBusy}
+                onClick={() => void handleDemoLogin(role)}
+                aria-label={`Continue as demo ${label}`}
+              >
+                {loadingDemoRole === role ? (
+                  <span className="loading loading-spinner loading-sm" />
+                ) : (
+                  <Icon className="h-5 w-5" />
+                )}
+                <span className="text-sm">{label}</span>
+                <span className="text-[10px] font-normal opacity-70">{description}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* Footer Link */}
         <p className="text-center text-sm text-base-content/60">

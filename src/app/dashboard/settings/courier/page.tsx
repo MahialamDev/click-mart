@@ -8,7 +8,7 @@ export default async function CourierSettingsPage() {
   if (user.role !== "ADMIN" && user.role !== "SELLER") redirect("/dashboard");
 
   return (
-    <section className="mx-auto max-w-4xl space-y-6 text-base-content">
+    <section className="mx-auto  space-y-6 text-base-content">
       <header>
         <h1 className="text-2xl font-black">
           {user.role === "ADMIN" ? "Platform Courier Settings" : "Courier API Settings"}

@@ -24,12 +24,13 @@ interface ProductCardProps {
 const ProductCard = ({ product }: ProductCardProps) => {
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const image = product.images?.[0]?.url;
   const profit =
     product.costPrice == null ? null : product.price - product.costPrice;
 
   const handleDelete = async () => {
-    if (deleting || !window.confirm(`Delete "${product.title}"?`)) return;
+    if (deleting) return;
     setDeleting(true);
     try {
       const response = await axiosInstance.delete(`/products/${product.id}`);
@@ -37,6 +38,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
         throw new Error(response.data?.message || "Product could not be deleted.");
       }
       toast.success("Product deleted.");
+      setIsDeleteConfirmOpen(false);
       router.refresh();
     } catch (error) {
       console.error("Failed to delete dashboard product:", error);
@@ -171,7 +173,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
               className="btn btn-error btn-sm"
               type="button"
               disabled={deleting}
-              onClick={() => void handleDelete()}
+              onClick={() => setIsDeleteConfirmOpen(true)}
               aria-label={`Delete ${product.title}`}
             >
               {deleting ? <span className="loading loading-spinner loading-xs" /> : <Trash2 size={16} />}
@@ -290,7 +292,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
               className="btn btn-error btn-square btn-sm"
               type="button"
               disabled={deleting}
-              onClick={() => void handleDelete()}
+              onClick={() => setIsDeleteConfirmOpen(true)}
               aria-label={`Delete ${product.title}`}
             >
               {deleting ? <span className="loading loading-spinner loading-xs" /> : <Trash2 size={16} />}
@@ -299,6 +301,89 @@ const ProductCard = ({ product }: ProductCardProps) => {
         </div>
 
       </div>
+
+      {isDeleteConfirmOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !deleting) {
+              setIsDeleteConfirmOpen(false);
+            }
+          }}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-3xl border border-base-300 bg-base-100 text-base-content shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-product-title"
+            aria-describedby="delete-product-description"
+          >
+            <div className="border-b border-base-300 bg-error/5 px-6 pb-5 pt-7 sm:px-7">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-error/10 text-error">
+                <Trash2 size={26} />
+              </div>
+              <h2
+                id="delete-product-title"
+                className="text-center text-xl font-bold"
+              >
+                Delete this product?
+              </h2>
+              <p
+                id="delete-product-description"
+                className="mt-2 text-center text-sm text-base-content/60"
+              >
+                This product will be permanently removed from your store.
+              </p>
+            </div>
+
+            <div className="space-y-5 px-6 py-5 sm:px-7">
+              <div className="rounded-2xl border border-base-300 bg-base-200/60 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-base-content/50">
+                  Product
+                </p>
+                <p className="mt-1 truncate font-semibold">{product.title}</p>
+                <p className="mt-1 text-xs text-base-content/60">
+                  SKU: {product.sku}
+                </p>
+              </div>
+
+              <p className="text-center text-xs text-base-content/60">
+                This action cannot be undone.
+              </p>
+
+              <div className="flex flex-col-reverse gap-3 sm:flex-row">
+                <button
+                  type="button"
+                  className="btn btn-ghost flex-1"
+                  disabled={deleting}
+                  onClick={() => setIsDeleteConfirmOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-error flex-1"
+                  disabled={deleting}
+                  onClick={() => void handleDelete()}
+                >
+                  {deleting ? (
+                    <>
+                      <span className="loading loading-spinner loading-sm" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 size={16} />
+                      Yes, delete
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

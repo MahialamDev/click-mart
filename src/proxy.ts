@@ -4,14 +4,14 @@ import { getCurrentUser } from "./lib/auth";
 
 const protectedRoutes = ["/dashboard"];
 const authRoutes = ["/login", "/register"];
-const blockedDemoMethods = ["DELETE"]; // চাইলে "PATCH", "PUT" ও যোগ করতে পারেন
+const blockedDemoMethods = ["POST", "PUT", "PATCH", "DELETE"];
 
 export async function proxy(request: NextRequest) {
   const user = await getCurrentUser();
   const pathname = request.nextUrl.pathname;
   const method = request.method;
 
-  // ১. Demo ইউজারদের জন্য গ্লোবাল API প্রোটেকশন (DELETE ব্লক)
+  // Demo accounts can browse, but cannot mutate application data.
   if (
     pathname.startsWith("/api/") &&
     !pathname.startsWith("/api/auth") &&

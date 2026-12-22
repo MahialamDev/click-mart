@@ -115,7 +115,7 @@ Root configuration includes `package.json`/`package-lock.json`, `tsconfig.json`,
 - Authentication: `/login` and `/register`.
 - Dashboard: `/dashboard`, `/dashboard/profile`, `/dashboard/products`, `/dashboard/products/add-products`, `/dashboard/products/category`, `/dashboard/orders`, `/dashboard/reviews`, `/dashboard/sellers`, `/dashboard/settings/courier`, `/dashboard/site-settings`, and `/dashboard/store-profile`.
 - API route handlers:
-  - `/api/auth/[...nextauth]` (NextAuth GET/POST), `/api/auth/login` (POST), `/api/auth/register` (POST), `/api/auth/me` (GET), `/api/auth/refresh` (POST), and `/api/auth/logout` (POST).
+  - `/api/auth/[...nextauth]` (NextAuth GET/POST), `/api/auth/login` (POST), `/api/auth/demo-login` (POST), `/api/auth/register` (POST), `/api/auth/me` (GET), `/api/auth/refresh` (POST), and `/api/auth/logout` (POST).
   - `/api/products` (GET/POST), `/api/products/[id]` (GET), `/api/products/[id]/reviews` (GET/POST), and `/api/products/categories` (GET/POST).
   - `/api/stores/apply` (POST) and `/api/admin/stores/[id]/status` (PATCH).
   - `/api/stores/profile` (GET/PATCH), `/api/site-settings` (GET), `/api/admin/site-settings` (GET/PUT), `/api/settings/courier` (GET/PUT), and `/api/courier/pathao/locations` (GET).
@@ -207,6 +207,7 @@ Prisma models and enums are defined in `prisma/schema.prisma`. The schema uses C
 - Google OAuth is configured in the NextAuth route at `src/app/api/auth/[...nextauth]/route.ts`; its sign-in callback finds or creates a database user and issues the application's access/refresh JWT cookies.
 - NextAuth uses `NEXTAUTH_SECRET`, falling back to the legacy `AUTH_SECRET` name, and enables debug logs only in development. Its `jwt` session has a 60-second maximum lifetime; app API authorization and logout use the custom HTTP-only JWT cookies.
 - Email/password login is a separate endpoint at `/api/auth/login`; registration is at `/api/auth/register`. Passwords are hashed with `bcryptjs`.
+- The login page offers server-side quick access to seeded Admin, Seller, and User demo accounts through `/api/auth/demo-login`; demo credentials are not sent to the browser, and demo users are blocked from mutating non-auth API data.
 - `src/lib/auth.ts` reads the `accessToken` and `refreshToken` cookies and resolves the user from the database. `/api/auth/me` can mint a replacement access token when the access token has expired.
 - `src/proxy.ts` matches `/dashboard/:path*`, `/login/:path*`, and `/register/:path*`; it does not match or block `/api/auth/*`. It redirects unauthenticated dashboard requests to login. Inspect endpoint authorization before relying on Proxy for access control.
 - `POST /api/auth/logout` clears both custom `accessToken`/`refreshToken` cookies and the NextAuth session, callback, and CSRF cookies.
