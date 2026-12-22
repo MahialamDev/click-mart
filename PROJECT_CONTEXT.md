@@ -62,6 +62,7 @@ Package versions above are the declarations in `package.json`; caret ranges are 
     │   ├── contact/page.tsx         # Contact screen
     │   ├── dashboard/
     │   │   ├── layout.tsx           # Dashboard shell and role-dependent navigation
+    │   │   ├── DashboardHeader.tsx   # Route-aware dashboard header and profile actions
     │   │   ├── page.tsx              # Dashboard landing screen
     │   │   ├── orders/               # Store/platform order management and dispatch
     │   │   ├── products/             # Product list/card, add-product, category, loading UI
