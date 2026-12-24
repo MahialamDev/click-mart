@@ -78,6 +78,7 @@ Package versions above are the declarations in `package.json`; caret ranges are 
     │   │   ├── site-settings/        # Admin website customizer
     │   │   └── store-profile/        # Seller store profile editing
     │   ├── hot-deals/page.tsx        # Deals screen
+    │   ├── store/                    # Approved store directory and [slug] storefront
     │   ├── new-products/page.tsx     # New products screen
     │   ├── globals.css               # Tailwind/DaisyUI theme and utilities
     │   ├── layout.tsx                # Metadata, shared shell, providers, toaster
@@ -116,7 +117,7 @@ Root configuration includes `package.json`/`package-lock.json`, `tsconfig.json`,
 
 ### Main route inventory
 
-- Storefront: `/`, `/products`, `/products/[slug]`, `/store/[slug]`, `/categories`, `/hot-deals`, `/new-products`, `/cart`, `/checkout`, `/checkout/order-confirm/[id]`, and `/contact`.
+- Storefront: `/`, `/products`, `/products/[slug]`, `/store`, `/store/[slug]`, `/categories`, `/hot-deals`, `/new-products`, `/cart`, `/checkout`, `/checkout/order-confirm/[id]`, and `/contact`.
 - Seller applications: `/become-a-seller`; admin review: `/dashboard/sellers`.
 - Authentication: `/login` and `/register`.
 - Dashboard: `/dashboard`, `/dashboard/profile`, `/dashboard/products`, `/dashboard/products/add-products`, `/dashboard/products/category`, `/dashboard/orders`, `/dashboard/reviews`, `/dashboard/sellers`, `/dashboard/settings/courier`, `/dashboard/site-settings`, and `/dashboard/store-profile`.

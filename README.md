@@ -12,6 +12,7 @@ ClickMart is a full-stack multi-vendor e-commerce application built with Next.js
 - Searchable, filterable, sortable, and paginated product catalog.
 - Product detail pages with image gallery, inventory status, features, reviews, seller/admin replies, and verified-purchase labels.
 - Public storefronts for approved sellers (`/store/[slug]`), categories, new arrivals, and hot deals.
+- Searchable directory of approved seller stores at `/store`, with live product counts.
 - Email/password registration and login, plus optional Google OAuth sign-in.
 - Browser-persisted guest cart and PostgreSQL-backed account cart with server-side price and stock revalidation before checkout.
 - Guest and signed-in checkout, saved addresses, order confirmation, and multi-store orders grouped by seller.
@@ -62,6 +63,7 @@ ClickMart is a full-stack multi-vendor e-commerce application built with Next.js
 | `/categories` | Category directory |
 | `/new-products` | Recently added products |
 | `/hot-deals` | In-stock products discounted below original price |
+| `/store` | Search and browse approved seller stores |
 | `/store/[slug]` | Public catalog for an approved seller |
 | `/cart` | Guest or signed-in shopping cart |
 | `/checkout` | Guest or account checkout |
