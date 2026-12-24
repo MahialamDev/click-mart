@@ -1,54 +1,124 @@
-'use client';
+import Link from "next/link";
+import { connection } from "next/server";
+import { Flame, Tag } from "lucide-react";
+import ProductCard from "@/components/products/cards/ProductCard";
+import axiosInstance from "@/Hooks/axiosInstance";
+import type { ApiResponse } from "@/lib/api-response";
+import type { Product } from "@/types/product";
 
-import React from 'react';
-import Image from 'next/image';
-import { Flame, Clock } from 'lucide-react';
+function getDiscountPercent(product: Product): number {
+  if (!product.originalPrice || product.originalPrice <= product.price) return 0;
+  return Math.round(
+    ((product.originalPrice - product.price) / product.originalPrice) * 100,
+  );
+}
 
-export default function DealsPage() {
+export default async function DealsPage() {
+  await connection();
+
+  let products: Product[] = [];
+  let loadError = false;
+
+  try {
+    const response = await axiosInstance.get<ApiResponse<Product[]>>(
+      "/products?inStock=true&sort=rating&limit=100",
+    );
+    if (response.data.success && Array.isArray(response.data.data)) {
+      products = response.data.data
+        .filter(
+          (product) =>
+            product.originalPrice !== null &&
+            product.originalPrice > product.price,
+        )
+        .sort(
+          (first, second) =>
+            getDiscountPercent(second) - getDiscountPercent(first),
+        );
+    } else {
+      loadError = true;
+      console.error("Product API returned an unsuccessful hot-deals response.");
+    }
+  } catch (error) {
+    loadError = true;
+    console.error("Failed to load hot deals:", error);
+  }
+
+  const maximumDiscount = products.reduce(
+    (maximum, product) => Math.max(maximum, getDiscountPercent(product)),
+    0,
+  );
+
   return (
-    <div className="bg-base-100 min-h-screen py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        
-        {/* Deal Banner */}
-        <div className="bg-secondary rounded-3xl p-8 sm:p-12 text-secondary-content flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
-          <div className="space-y-3 max-w-lg">
-            <span className="bg-secondary-content/10 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex items-center w-fit gap-1">
-              <Flame className="w-4 h-4 fill-white" /> Limited Time Offer
+    <div className="min-h-screen bg-base-100 py-10">
+      <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+        <section className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-secondary p-8 text-secondary-content shadow-xl sm:p-12 md:flex-row md:items-center">
+          <div className="max-w-2xl space-y-3">
+            <span className="flex w-fit items-center gap-1 rounded-full bg-secondary-content/10 px-3 py-1 text-xs font-bold uppercase tracking-wider">
+              <Flame className="h-4 w-4 fill-current" aria-hidden="true" />
+              Live product deals
             </span>
-            <h1 className="text-3xl sm:text-5xl font-black">Flash Summer Sale</h1>
-            <p className="text-secondary-content/80 text-sm">Grab your favorite gadgets at up to 50% discount before timer ends!</p>
+            <h1 className="text-3xl font-black sm:text-5xl">Hot Deals</h1>
+            <p className="text-sm text-secondary-content/80">
+              Browse in-stock products currently listed below their original
+              price. Offers update as the catalog changes.
+            </p>
           </div>
-          <div className="flex items-center gap-2 bg-secondary-content/10 p-4 rounded-2xl border border-secondary-content/20">
-            <Clock className="w-6 h-6 text-primary" />
-            <span className="font-mono text-xl font-bold">12h : 45m : 22s</span>
+          <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-secondary-content/20 bg-secondary-content/10 p-5">
+            <Tag className="h-6 w-6 text-primary" aria-hidden="true" />
+            <div>
+              <p className="text-2xl font-black">
+                {products.length > 0 ? `Up to ${maximumDiscount}% off` : "Deals"}
+              </p>
+              <p className="text-sm text-secondary-content/70">
+                {loadError
+                  ? "Deals are temporarily unavailable"
+                  : `${products.length} in-stock ${products.length === 1 ? "deal" : "deals"}`}
+              </p>
+            </div>
           </div>
-        </div>
+        </section>
 
-        {/* Deals Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="relative rounded-2xl overflow-hidden bg-secondary text-secondary-content p-6 flex items-center justify-between h-48">
-            <div className="space-y-2 z-10 max-w-[60%]">
-              <span className="badge badge-error font-bold">Save 30%</span>
-              <h3 className="text-xl font-bold">XBOX Wireless Controller</h3>
-              <p className="text-xs text-secondary-content/70">$350.00 <span className="line-through text-secondary-content/50">$400.00</span></p>
+        <section aria-labelledby="deal-products-heading">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="deal-products-heading" className="text-2xl font-black">
+                Current offers
+              </h2>
+              <p className="mt-1 text-sm text-base-content/60">
+                Real savings from products available right now
+              </p>
             </div>
-            <div className="relative w-32 h-32">
-              <Image src="https://images.unsplash.com/photo-1605901309584-828e34709657?auto=format&fit=crop&w=300&q=80" alt="Controller" fill sizes='300px' className="object-contain" />
-            </div>
+            <Link href="/products" className="link link-primary text-sm">
+              Browse all products
+            </Link>
           </div>
 
-          <div className="relative rounded-2xl overflow-hidden bg-primary text-primary-content p-6 flex items-center justify-between h-48">
-            <div className="space-y-2 z-10 max-w-[60%]">
-              <span className="badge badge-neutral font-bold">Extra 25% Off</span>
-              <h3 className="text-xl font-bold">AirPods Protective Case</h3>
-              <p className="text-xs text-primary-content font-bold">$19.99 <span className="line-through opacity-60">$29.99</span></p>
+          {loadError ? (
+            <div role="alert" className="rounded-2xl border border-error/30 bg-base-200 p-8 text-center">
+              <h3 className="text-lg font-bold">Deals could not be loaded</h3>
+              <p className="mt-2 text-sm text-base-content/60">
+                Please try again in a moment.
+              </p>
             </div>
-            <div className="relative w-32 h-32">
-              <Image src="https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=300&q=80" alt="Case" fill className="object-contain" />
+          ) : products.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
             </div>
-          </div>
-        </div>
-
+          ) : (
+            <div className="rounded-2xl border border-base-300 bg-base-200 p-10 text-center">
+              <Tag className="mx-auto h-10 w-10 text-primary" aria-hidden="true" />
+              <h3 className="mt-4 text-lg font-bold">No discounted products right now</h3>
+              <p className="mt-2 text-sm text-base-content/60">
+                Check back soon or explore the full product collection.
+              </p>
+              <Link href="/products" className="btn btn-primary mt-5">
+                Shop products
+              </Link>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

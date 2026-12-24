@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Product } from '@/types/product';
+import type { ApiResponse } from '@/lib/api-response';
+import type { Product } from '@/types/product';
 import axiosInstance from '@/Hooks/axiosInstance';
 
 import ProductGallery from '@/components/products/details/ProductGallery';
@@ -18,16 +19,22 @@ type Props = {
 
 
 async function getProduct(slug: string): Promise<Product | null> {
-  try {
-    // Extract ID from slug (e.g., "rahat-basic-i8l7252yulxc8krq99eu6cde" -> "i8l7252yulxc8krq99eu6cde")
-    const id = slug.split("-").pop();
-    const res = await axiosInstance.get(`/products/${id}`);
+  const id = slug.split("-").pop();
+  if (!id) return null;
 
-    return res?.data?.data || null;
-  } catch (error) {
-    console.error('Failed to fetch product:', error);
+  const response = await axiosInstance.get<ApiResponse<Product>>(
+    `/products/${id}`,
+    {
+      validateStatus: (status) =>
+        status === 404 || (status >= 200 && status < 300),
+    },
+  );
+
+  if (response.status === 404 || !response.data.success || !response.data.data) {
     return null;
   }
+
+  return response.data.data;
 }
 
 function getProductId(slug: string): string {

@@ -112,6 +112,7 @@ const Footer = () => {
               <li><Link href="/products" className="hover:text-primary transition-colors">All Products</Link></li>
               <li><Link href="/categories" className="hover:text-primary transition-colors">Shop by Categories</Link></li>
               <li><Link href="/hot-deals" className="hover:text-primary transition-colors">Hot Deals & Flash Sale</Link></li>
+              <li><Link href="/become-a-seller" className="hover:text-primary transition-colors">Become a Seller</Link></li>
               <li><Link href="/cart" className="hover:text-primary transition-colors">Shopping Cart</Link></li>
             </ul>
           </div>

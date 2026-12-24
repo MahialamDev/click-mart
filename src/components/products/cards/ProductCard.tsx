@@ -12,9 +12,22 @@ export default function ProductCard({ product }: { product: Product }) {
     "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80";
 
   const productUrl = `/products/${product.slug}`;
+  const discountPercent =
+    product.originalPrice && product.originalPrice > product.price
+      ? Math.round(
+          ((product.originalPrice - product.price) / product.originalPrice) * 100,
+        )
+      : null;
+  const formatPrice = (price: number) =>
+    `৳${price.toLocaleString("en-BD", { maximumFractionDigits: 0 })}`;
 
   return (
-    <div className="group bg-base-100 border border-base-300 rounded-2xl p-4 flex flex-col justify-between hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+    <div className="group relative flex flex-col justify-between rounded-2xl border border-base-300 bg-base-100 p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+      {discountPercent !== null && (
+        <span className="badge badge-error absolute left-6 top-6 z-10 font-bold text-error-content">
+          Save {discountPercent}%
+        </span>
+      )}
       <div>
         {/* Product Image Link */}
         <Link 
@@ -89,11 +102,11 @@ export default function ProductCard({ product }: { product: Product }) {
         <div className="flex flex-col">
           {product.originalPrice && product.originalPrice > product.price && (
             <span className="text-xs line-through text-base-content/40">
-              ${product.originalPrice}
+              {formatPrice(product.originalPrice)}
             </span>
           )}
           <span className="text-base font-black text-base-content">
-            ${product.price}
+            {formatPrice(product.price)}
           </span>
         </div>
 

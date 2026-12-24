@@ -63,7 +63,12 @@ Package versions above are the declarations in `package.json`; caret ranges are 
     │   ├── dashboard/
     │   │   ├── layout.tsx           # Dashboard shell and role-dependent navigation
     │   │   ├── DashboardHeader.tsx   # Route-aware dashboard header and profile actions
-    │   │   ├── page.tsx              # Dashboard landing screen
+    │   │   ├── page.tsx              # Role-based dashboard overview router
+    │   │   ├── AdminOverview.tsx     # Admin marketplace metrics and trends
+    │   │   ├── SellerOverview.tsx    # Store-scoped seller metrics and trends
+    │   │   ├── OverviewContent.tsx   # Shared dashboard metrics and recent orders
+    │   │   ├── OrderTrendChart.tsx   # Seven-day revenue/order area chart
+    │   │   ├── overview-data.ts     # Aggregated role-scoped overview queries
     │   │   ├── orders/               # Store/platform order management and dispatch
     │   │   ├── products/             # Product list/card, add-product, category, loading UI
     │   │   ├── profile/page.tsx      # Profile screen
@@ -135,9 +140,9 @@ There are no server-action modules (`"use server"`) in the source inventory; app
 - Custom JSON API routes use `sendResponse` from `src/lib/api-response.ts` and return `{ success, statusCode, message, data?, meta?, errorDetails? }`; consumers should continue reading payloads from `data`. Product pagination is in `meta.pagination`.
 - Every custom JSON API handler is wrapped with `withErrorHandler`; use `ApiError` for expected application failures and let the shared error mapper handle thrown JSON, Prisma, Zod, and unexpected errors. Production responses never include internal error details. The NextAuth catch-all route is an intentional exception because it must preserve NextAuth's OAuth protocol responses.
 - User collection reads are admin-only; individual user reads/updates permit the account owner or an admin. User responses explicitly select public profile fields and omit password hashes. Product/category writes and account-cart changes enforce authentication and relevant ownership/stock checks; guest cart entries remain client-side and are revalidated against current product data and stock before checkout.
-- Seller applications are restricted to `USER` accounts. Store-status mutations are admin-only; approval promotes the owner to `SELLER`, while rejecting or suspending an approved store demotes that role. Sellers can create products only when their store is approved, and those products are assigned to that store. Public product APIs and `/store/[slug]` expose only products from approved stores; legacy products with no store remain visible.
+- Seller applications are restricted to authenticated `USER` accounts; `/become-a-seller` is publicly discoverable and shows the application overview to visitors before sign-in. Store-status mutations are admin-only; approval promotes the owner to `SELLER`, while rejecting or suspending an approved store demotes that role. Sellers can create products only when their store is approved, and those products are assigned to that store. Public product APIs and `/store/[slug]` expose only products from approved stores; legacy products with no store remain visible.
 - Authenticated server-side requests can use `getCurrentUser()` from `src/lib/auth.ts`. JWT creation and verification are centralized in `src/lib/jwt.ts`.
-- Shared requests use the Axios instance in `src/Hooks/axiosInstance.ts`. Browser requests use relative `/api`; server-side requests use `APP_URL`, then `VERCEL_URL`, then `http://localhost:3000`.
+- Shared requests use the Axios instance in `src/Hooks/axiosInstance.ts`. Browser requests use relative `/api`; Vercel production server-side requests prefer `VERCEL_PROJECT_PRODUCTION_URL` to avoid protected per-deployment URLs, then fall back to `APP_URL`, `VERCEL_URL`, and `http://localhost:3000`.
 - The existing `src/components/UI/SearchForm.tsx` keeps its Navbar layout while debouncing product suggestions by 300ms and submitting to `/products?search=...`; search submissions preserve active listing filters. The `/products` Server Component awaits its `searchParams` and fetches products/categories, while its filter drawer writes filter state to the URL for refresh/navigation persistence.
 - Root providers are composed in `src/app/layout.tsx`. `src/Provider/ThemeProvider.tsx` wraps the application with `next-themes` using `attribute="data-theme"`, `defaultTheme="light"`, system preference support, and transition suppression. The root `<html>` uses `suppressHydrationWarning`; `src/components/UI/ThemeToggle.tsx` is the shared mounted-safe Sun/Moon toggle used by storefront and dashboard navigation. Toast notifications are provided by `react-hot-toast`.
 - Styling is primarily Tailwind utility classes and DaisyUI component/theme tokens. The `light` and `dark` themes are defined in `src/app/globals.css`; use semantic surfaces (`bg-base-100`, `bg-base-200`), content (`text-base-content`), borders (`border-base-300`), and DaisyUI button/status variants rather than hardcoded light-only colors. Global form-control colors, theme definitions, and a small set of `@apply` utilities live in `src/app/globals.css`.
@@ -278,7 +283,7 @@ There is currently no test script and no `*.test.*` or `*.spec.*` file under `sr
 ### Implemented surfaces
 
 - Storefront homepage, product listing/detail, category, hot-deal, and new-product pages.
-- Homepage hero carousel and promo cards are populated from the product API, with category links loaded from the categories API and reduced-motion-aware transitions.
+- Homepage hero carousel, promo cards, and popular-product grid use live product data, with categories loaded from the categories API; Hot Deals lists in-stock products with a real price reduction and computes savings from their original prices.
 - Product detail pages use a dedicated route-level skeleton that mirrors the gallery, purchase panel, service badges, and tabs while product data loads.
 - Dynamic case-insensitive product search, category/price/stock/rating filters, sorting, URL-synced filter controls, numbered pagination, and a product-card loading skeleton on the product listing.
 - Product review and nested-reply experience with rating summaries, verified-purchase indicators, cookie-authenticated submissions, official-store reply badges, and owner/admin deletion controls.

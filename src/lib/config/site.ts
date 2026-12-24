@@ -35,6 +35,7 @@ export const navLinks: NavLink[] = [
   { href: "/products", label: "All Products" },
   { href: "/categories", label: "Categories" },
   { href: "/hot-deals", label: "Hot Deals" },
+  { href: "/become-a-seller", label: "Become a Seller" },
   { href: "/contact", label: "Contact Us" },
 ];
 
@@ -44,6 +45,7 @@ export const footerLinks: Record<"shop" | "support" | "legal", NavLink[]> = {
     { href: "/products", label: "All Products" },
     { href: "/categories", label: "Shop by Categories" },
     { href: "/hot-deals", label: "Hot Deals & Flash Sale" },
+    { href: "/become-a-seller", label: "Become a Seller" },
     { href: "/cart", label: "Shopping Cart" },
   ],
   support: [

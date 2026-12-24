@@ -1,177 +1,123 @@
-'use client';
-
-import React from 'react';
-import Image from 'next/image';
-import { Star, Truck, PhoneCall, ShieldCheck, Tag, Smile } from 'lucide-react';
-
-const products = [
-  {
-    id: 1,
-    title: 'Beats Solo3 Wireless Headphones Beats',
-    price: 17.0,
-    oldPrice: 19.0,
-    discount: '-11%',
-    rating: 5,
-    image: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    id: 2,
-    title: 'All-New Amazon Echo Product Dot (4th Gen)',
-    price: 100.0,
-    oldPrice: 120.0,
-    discount: '-17%',
-    rating: 5,
-    image: 'https://images.unsplash.com/photo-1589003077984-894e133dabab?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    id: 3,
-    title: 'New Apple iPhone 12 Pro Max Gold',
-    price: 9.0,
-    oldPrice: 12.0,
-    discount: '-25%',
-    rating: 5,
-    image: 'https://images.unsplash.com/photo-1605236453806-6ff36851218e?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    id: 4,
-    title: 'French Connection Unisex Smartwatch',
-    price: 240.0,
-    oldPrice: null,
-    discount: null,
-    rating: 3,
-    image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=400&q=80',
-  },
-];
+import Link from "next/link";
+import { PhoneCall, ShieldCheck, Smile, Tag, Truck } from "lucide-react";
+import ProductCard from "@/components/products/cards/ProductCard";
+import axiosInstance from "@/Hooks/axiosInstance";
+import type { ApiResponse } from "@/lib/api-response";
+import type { Product } from "@/types/product";
+import { connection } from "next/server";
 
 const services = [
-  { icon: Truck, title: 'Fast Delivery', desc: 'Our Fast Delivery Service' },
-  { icon: PhoneCall, title: '24/7 Call Support', desc: 'Any Time Support' },
-  { icon: ShieldCheck, title: 'Quality Products', desc: 'Best Product Service' },
-  { icon: Tag, title: 'Up to 20% Off', desc: 'Best Discount in product' },
-  { icon: Smile, title: 'Best Satisfaction', desc: 'Our Best Services' },
+  { icon: Truck, title: "Fast Delivery", desc: "Get your order delivered to your doorstep" },
+  { icon: PhoneCall, title: "24/7 Call Support", desc: "We are here whenever you need help" },
+  { icon: ShieldCheck, title: "Quality Products", desc: "Shop with confidence at ClickMart" },
+  { icon: Tag, title: "Fresh Deals", desc: "Find great prices on selected products" },
+  { icon: Smile, title: "Happy Shopping", desc: "A simple and secure shopping experience" },
 ];
 
-const PopularProducts = () => {
+const PopularProducts = async () => {
+  await connection();
+
+  let products: Product[] = [];
+  let loadError = false;
+
+  try {
+    const response = await axiosInstance.get<ApiResponse<Product[]>>(
+      "/products?sort=rating&limit=8",
+    );
+    if (response.data.success && Array.isArray(response.data.data)) {
+      products = response.data.data;
+    } else {
+      loadError = true;
+      console.error("Product API returned an unsuccessful homepage response.");
+    }
+  } catch (error) {
+    loadError = true;
+    console.error("Failed to load homepage popular products:", error);
+  }
+
   return (
-    <section className="py-10 bg-base-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
-          {/* Left Service Strip Sidebar */}
-          <div className="lg:col-span-3 space-y-6">
-            <div className="p-6 bg-base-200/50 rounded-xl border border-base-200">
-              <h4 className="font-bold text-base-content text-base mb-2">
-                Awesome Experience With Our Company
-              </h4>
-              <p className="text-xs text-base-content/70 leading-relaxed mb-4">
-                High quality electronics and smart gadgets delivered directly to your doorstep.
+    <section className="bg-base-100 py-10">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <aside className="space-y-6 lg:col-span-3">
+            <div className="rounded-xl border border-base-300 bg-base-200/50 p-6">
+              <h2 className="mb-2 text-base font-bold text-base-content">
+                A better way to shop
+              </h2>
+              <p className="mb-4 text-xs leading-relaxed text-base-content/70">
+                Discover quality products, helpful support, and new offers for
+                everyday shopping.
               </p>
-              <button className="btn btn-warning btn-sm font-bold text-xs uppercase px-4">
-                READ MORE
-              </button>
+              <Link href="/products" className="btn btn-warning btn-sm font-bold">
+                Explore products
+              </Link>
             </div>
 
-            <div className="divide-y divide-base-200 bg-base-100 border border-base-200 rounded-xl">
-              {services.map((item, idx) => {
-                const Icon = item.icon;
-                return (
-                  <div key={idx} className="flex items-center gap-4 p-4">
-                    <Icon className="w-7 h-7 text-base-content/70" />
-                    <div>
-                      <h5 className="font-bold text-sm text-base-content">{item.title}</h5>
-                      <p className="text-xs text-base-content/60">{item.desc}</p>
-                    </div>
+            <div className="divide-y divide-base-300 rounded-xl border border-base-300 bg-base-100">
+              {services.map(({ icon: Icon, title, desc }) => (
+                <div key={title} className="flex items-center gap-4 p-4">
+                  <Icon className="h-7 w-7 shrink-0 text-primary" aria-hidden="true" />
+                  <div>
+                    <h3 className="text-sm font-bold text-base-content">{title}</h3>
+                    <p className="text-xs text-base-content/60">{desc}</p>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
-          </div>
+          </aside>
 
-          {/* Right Product Grid */}
-          <div className="lg:col-span-9 space-y-8">
-            <div>
-              <div className="flex items-center justify-between border-b border-base-200 pb-3 mb-6">
-                <h3 className="text-xl font-bold text-base-content">Popular Products</h3>
+          <div className="space-y-5 lg:col-span-9">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-base-300 pb-3">
+              <div>
+                <h2 className="text-xl font-bold text-base-content">
+                  Popular Products
+                </h2>
+                <p className="mt-1 text-sm text-base-content/60">
+                  Customer favorites from our latest collection
+                </p>
               </div>
+              <Link href="/products?sort=rating" className="link link-primary text-sm">
+                View all products
+              </Link>
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {products.map((item) => (
-                  <div
-                    key={item.id}
-                    className="bg-base-100 rounded-xl border border-base-200 p-4 flex flex-col justify-between relative group hover:shadow-md transition-shadow"
-                  >
-                    {item.discount && (
-                      <span className="absolute top-3 left-3 bg-error text-error-content text-[10px] font-bold px-2 py-0.5 rounded">
-                        {item.discount}
-                      </span>
-                    )}
-
-                    <div className="relative w-full h-44 my-2">
-                      <Image
-                        src={item.image}
-                        alt={item.title}
-                        fill
-                        sizes="300px"
-                        className="object-contain"
-                      />
-                    </div>
-
-                    <div className="space-y-2 mt-2">
-                      <h4 className="text-xs font-semibold text-base-content/90 line-clamp-2 h-8">
-                        {item.title}
-                      </h4>
-
-                      <div className="flex text-warning">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`w-3.5 h-3.5 ${
-                              i < item.rating ? 'fill-warning' : 'text-base-300'
-                            }`}
-                          />
-                        ))}
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {item.oldPrice && (
-                          <span className="text-xs text-base-content/50 line-through">
-                            ${item.oldPrice.toFixed(2)}
-                          </span>
-                        )}
-                        <span className="text-sm font-bold text-base-content">
-                          ${item.price.toFixed(2)}
-                        </span>
-                      </div>
-
-                      <button className="btn btn-sm btn-ghost bg-base-200 hover:bg-primary hover:text-primary-content w-full mt-2 font-bold text-xs uppercase">
-                        OPTIONS
-                      </button>
-                    </div>
-                  </div>
+            {loadError ? (
+              <p role="alert" className="rounded-xl bg-base-200 p-6 text-center text-sm text-error">
+                Popular products could not be loaded. Please try again shortly.
+              </p>
+            ) : products.length > 0 ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} />
                 ))}
               </div>
-            </div>
+            ) : (
+              <div className="rounded-xl bg-base-200 p-8 text-center">
+                <p className="font-semibold">New products are on their way.</p>
+                <p className="mt-1 text-sm text-base-content/60">
+                  Check back soon or browse the full collection.
+                </p>
+                <Link href="/products" className="btn btn-primary btn-sm mt-4">
+                  Browse products
+                </Link>
+              </div>
+            )}
 
-            {/* Middle Horizontal Camera Promo Banner */}
-            <div className="relative rounded-xl overflow-hidden bg-secondary text-secondary-content min-h-[160px] flex items-center p-8 shadow-sm">
-              <Image
-                src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1200&q=80"
-                alt="Nikon Lens Banner"
-                fill
-                sizes="300px"
-                className="object-cover opacity-60"
-              />
-              <div className="relative z-10 max-w-md space-y-2">
-                <span className="bg-primary text-primary-content font-bold text-[11px] px-2.5 py-1 rounded">
-                  Exclusively High Quality Products
-                </span>
-                <h3 className="text-xl sm:text-2xl font-bold text-secondary-content">
-                  Nikon Normal 55mm f/1.2 Manual Focus Lens
+            <Link
+              href="/hot-deals"
+              className="flex flex-col items-start justify-between gap-3 rounded-xl bg-secondary p-6 text-secondary-content transition-opacity hover:opacity-90 sm:flex-row sm:items-center"
+            >
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-secondary-content/70">
+                  ClickMart offers
+                </p>
+                <h3 className="mt-1 text-lg font-bold">
+                  Find your next great deal
                 </h3>
               </div>
-            </div>
+              <span className="btn btn-primary btn-sm">Shop hot deals</span>
+            </Link>
           </div>
-
         </div>
       </div>
     </section>
